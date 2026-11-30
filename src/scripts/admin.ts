@@ -100,42 +100,98 @@ async function refresh() {
 
 const catName = (id: number | null) => categories.find((c) => c.id === id)?.name ?? 'Senza categoria';
 
-// ---------- filtri ----------
-// valori: 'all' | id categoria | 'none' (senza categoria)
-let filterCat = 'all';
-// valori: 'all' | 'on' | 'off'
-let filterAvail = 'all';
+// ---------- filtri (ricerca + due menu a tendina) ----------
+type FilterKey = 'cat' | 'avail';
+// cat: 'all' | id categoria | 'none' (senza categoria) — avail: 'all' | 'on' | 'off'
+const filters: Record<FilterKey, string> = { cat: 'all', avail: 'all' };
+let search = '';
 
-function renderFilterOptions() {
-  const sel = $<HTMLSelectElement>('[data-fcat]');
-  sel.replaceChildren(new Option('Tutte le categorie', 'all'));
-  for (const c of categories) sel.append(new Option(c.name, String(c.id)));
-  if (products.some((p) => p.category_id == null || !categories.some((c) => c.id === p.category_id))) {
-    sel.append(new Option('Senza categoria', 'none'));
+const norm = (s: string) =>
+  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+const hasCategory = (p: Product) => p.category_id != null && categories.some((c) => c.id === p.category_id);
+
+const matchCat = (p: Product, v = filters.cat) =>
+  v === 'all' ? true : v === 'none' ? !hasCategory(p) : p.category_id === Number(v);
+const matchAvail = (p: Product, v = filters.avail) =>
+  v === 'all' ? true : v === 'on' ? p.is_available : !p.is_available;
+const matchSearch = (p: Product) =>
+  !search || norm(p.name).includes(search) || norm(p.description ?? '').includes(search);
+
+const matchesFilters = (p: Product) => matchCat(p) && matchAvail(p) && matchSearch(p);
+
+/** voci di ogni menu: etichetta e quanti prodotti si vedrebbero scegliendola */
+function filterOptions(key: FilterKey) {
+  if (key === 'cat') {
+    const base = products.filter((p) => matchAvail(p) && matchSearch(p));
+    const opts = [{ value: 'all', label: 'Tutte', count: base.length }];
+    for (const c of categories) opts.push({ value: String(c.id), label: c.name, count: base.filter((p) => matchCat(p, String(c.id))).length });
+    if (products.some((p) => !hasCategory(p))) opts.push({ value: 'none', label: 'Senza categoria', count: base.filter((p) => !hasCategory(p)).length });
+    return opts;
   }
-  // se la categoria scelta non esiste più, torna a "tutte"
-  if (![...sel.options].some((o) => o.value === filterCat)) filterCat = 'all';
-  sel.value = filterCat;
+  const base = products.filter((p) => matchCat(p) && matchSearch(p));
+  return [
+    { value: 'all', label: 'Tutti', count: base.length },
+    { value: 'on', label: 'Disponibili', count: base.filter((p) => p.is_available).length },
+    { value: 'off', label: 'Nascosti', count: base.filter((p) => !p.is_available).length },
+  ];
 }
 
-const matchesFilters = (p: Product) => {
-  if (filterAvail === 'on' && !p.is_available) return false;
-  if (filterAvail === 'off' && p.is_available) return false;
-  if (filterCat === 'none') return p.category_id == null || !categories.some((c) => c.id === p.category_id);
-  if (filterCat !== 'all') return p.category_id === Number(filterCat);
-  return true;
-};
+function renderFilters() {
+  for (const key of ['cat', 'avail'] as FilterKey[]) {
+    const opts = filterOptions(key);
+    // la categoria scelta non esiste più? torna a "tutte"
+    if (!opts.some((o) => o.value === filters[key])) filters[key] = 'all';
+    const current = opts.find((o) => o.value === filters[key])!;
+    const active = filters[key] !== 'all';
+
+    $(`[data-dd-group="${key}"]`).classList.toggle('active', active);
+    $(`[data-dd-label="${key}"]`).textContent = current.label;
+    $(`[data-dd-clear="${key}"]`).hidden = !active;
+
+    const menu = $(`[data-dd-menu="${key}"]`);
+    menu.replaceChildren();
+    for (const o of opts) {
+      const b = el('button', o.value === filters[key] ? 'sel' : '');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('aria-checked', String(o.value === filters[key]));
+      b.append(el('span', undefined, o.label), el('span', 'n', String(o.count)));
+      b.addEventListener('click', () => {
+        filters[key] = o.value;
+        closeMenus();
+        renderProducts();
+        $<HTMLButtonElement>(`[data-dd="${key}"]`).focus();
+      });
+      menu.append(b);
+    }
+  }
+}
+
+function closeMenus() {
+  document.querySelectorAll<HTMLElement>('[data-dd-menu]').forEach((m) => (m.hidden = true));
+  document.querySelectorAll<HTMLElement>('[data-dd]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+}
+
+function toggleMenu(key: FilterKey) {
+  const menu = $(`[data-dd-menu="${key}"]`);
+  const willOpen = menu.hidden;
+  closeMenus();
+  if (!willOpen) return;
+  menu.hidden = false;
+  $(`[data-dd="${key}"]`).setAttribute('aria-expanded', 'true');
+  (menu.querySelector('.sel') as HTMLElement | null)?.focus();
+}
 
 // ---------- lista prodotti ----------
 function renderProducts() {
   const list = $('[data-plist]');
   list.replaceChildren();
-  renderFilterOptions();
+  renderFilters();
 
   const shown = products.filter(matchesFilters);
-  const filtering = filterCat !== 'all' || filterAvail !== 'all';
+  const filtering = filters.cat !== 'all' || filters.avail !== 'all' || !!search;
   $('[data-pcount]').textContent = filtering ? `(${shown.length} di ${products.length})` : `(${products.length})`;
-  $('[data-freset]').hidden = !filtering;
 
   if (!products.length) {
     list.append(el('li', 'empty', 'Nessun prodotto. Tocca "Nuovo prodotto" per aggiungere il primo.'));
@@ -202,7 +258,7 @@ async function toggleAvailable(p: Product, cb: HTMLInputElement) {
   p.is_available = cb.checked;
   cb.closest('li')?.classList.toggle('off', !p.is_available);
   // con un filtro di disponibilità attivo, il prodotto esce dalla lista
-  if (filterAvail !== 'all') renderProducts();
+  renderProducts();
   toast(p.is_available ? `"${p.name}" ora è visibile sul sito` : `"${p.name}" nascosto dal sito`);
 }
 
@@ -442,19 +498,30 @@ export async function initAdmin() {
   );
 
   // filtri
-  $<HTMLSelectElement>('[data-fcat]').addEventListener('change', (ev) => {
-    filterCat = (ev.currentTarget as HTMLSelectElement).value;
+  $<HTMLInputElement>('[data-fsearch]').addEventListener('input', (ev) => {
+    search = norm((ev.currentTarget as HTMLInputElement).value);
     renderProducts();
   });
-  $<HTMLSelectElement>('[data-favail]').addEventListener('change', (ev) => {
-    filterAvail = (ev.currentTarget as HTMLSelectElement).value;
-    renderProducts();
-  });
-  $('[data-freset]').addEventListener('click', () => {
-    filterCat = 'all';
-    filterAvail = 'all';
-    $<HTMLSelectElement>('[data-favail]').value = 'all';
-    renderProducts();
+  for (const key of ['cat', 'avail'] as FilterKey[]) {
+    $(`[data-dd="${key}"]`).addEventListener('click', () => toggleMenu(key));
+    $(`[data-dd-clear="${key}"]`).addEventListener('click', () => {
+      filters[key] = 'all';
+      closeMenus();
+      renderProducts();
+      $<HTMLButtonElement>(`[data-dd="${key}"]`).focus();
+    });
+    // frecce su/giù per muoversi nel menu, Esc per chiuderlo
+    $(`[data-dd-menu="${key}"]`).addEventListener('keydown', (ev) => {
+      const items = [...(ev.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('button')];
+      const i = items.indexOf(document.activeElement as HTMLButtonElement);
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+      if (ev.key === 'ArrowUp') { ev.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+      if (ev.key === 'Escape') { closeMenus(); $<HTMLButtonElement>(`[data-dd="${key}"]`).focus(); }
+    });
+  }
+  // clic fuori da un menu: si chiude
+  document.addEventListener('click', (ev) => {
+    if (!(ev.target as HTMLElement).closest('[data-dd-group]')) closeMenus();
   });
 
   // prodotti
