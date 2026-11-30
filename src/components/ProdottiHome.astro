@@ -5,11 +5,8 @@ import ProdottiNoScript from './ProdottiNoScript.astro';
 
 <section id="prodotti" class="section prodotti">
   <div class="container">
-    <div class="head reveal">
-      <div class="titles">
-        <span class="eyebrow">Prodotti</span>
-        <h2 class="h-section">Freschi. Stagionati. <span class="it">Tutti nostri.</span></h2>
-      </div>
+    <div class="head">
+      <h2 class="h-section">Freschi e stagionati, tutti fatti da noi.</h2>
       <p class="lead">[Una frase su cosa producete e con quale latte.]</p>
     </div>
 
@@ -23,7 +20,6 @@ import ProdottiNoScript from './ProdottiNoScript.astro';
 
 <script>
   import { loadCatalog, productCard } from '../lib/products';
-  import { initReveal } from '../scripts/reveal';
 
   const status = document.querySelector<HTMLElement>('[data-status]')!;
   const grid = document.querySelector<HTMLElement>('[data-grid]')!;
@@ -36,7 +32,6 @@ import ProdottiNoScript from './ProdottiNoScript.astro';
     } else {
       status.remove();
       for (const p of products) grid.append(productCard(p, catName.get(p.category_id ?? -1)));
-      initReveal(grid);
     }
   } catch (e) {
     console.error(e);
@@ -47,8 +42,11 @@ import ProdottiNoScript from './ProdottiNoScript.astro';
 <style>
   .prodotti { background: var(--calce-scuro); }
   .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 48px; margin-bottom: 64px; }
-  .titles { display: flex; flex-direction: column; gap: 16px; }
   .head .lead { max-width: 420px; font-size: 18px; }
+  /* in home i prodotti sono 3 (loadCatalog(3)): 3 colonne, senza la quarta vuota */
+  .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .pgrid { grid-template-columns: 1fr; } }
   .status { color: var(--testo-2); }
   .all { margin-top: 48px; }
 </style>
