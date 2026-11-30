@@ -7,6 +7,7 @@ import {
   supabase,
   BUCKET,
   imageUrl,
+  isExternal,
   formatPrice,
   pricePerKg,
   slugify,
@@ -172,7 +173,7 @@ async function removeProduct(p: Product) {
   if (!confirm(`Eliminare "${p.name}"?\nL'operazione non si può annullare. Se vuoi solo nasconderlo, spegni "Disponibile".`)) return;
   const { error } = await supabase.from('products').delete().eq('id', p.id);
   if (error) return toast(friendlyError(error), true);
-  if (p.image_path) await supabase.storage.from(BUCKET).remove([p.image_path]);
+  if (p.image_path && !isExternal(p.image_path)) await supabase.storage.from(BUCKET).remove([p.image_path]);
   toast(`"${p.name}" eliminato`);
   await refresh();
 }
@@ -279,7 +280,7 @@ async function saveForm(ev: SubmitEvent) {
     if (res.error) throw res.error;
 
     // la vecchia foto non serve più
-    if (oldPath && (uploaded || removePhoto)) await supabase.storage.from(BUCKET).remove([oldPath]);
+    if (oldPath && !isExternal(oldPath) && (uploaded || removePhoto)) await supabase.storage.from(BUCKET).remove([oldPath]);
 
     closeForm();
     toast(editing ? 'Prodotto aggiornato' : 'Prodotto aggiunto');
