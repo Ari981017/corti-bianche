@@ -41,6 +41,21 @@ import Layout from '../../layouts/Layout.astro';
           <button type="button" class="btn" data-new>+ Nuovo prodotto</button>
         </div>
         <p class="muted hint">I prodotti con "Disponibile" spento restano salvati ma non si vedono sul sito.</p>
+        <div class="filters" role="search" aria-label="Filtra i prodotti">
+          <label>Categoria
+            <select data-fcat>
+              <option value="all">Tutte le categorie</option>
+            </select>
+          </label>
+          <label>Disponibilità
+            <select data-favail>
+              <option value="all">Tutti</option>
+              <option value="on">Solo disponibili</option>
+              <option value="off">Solo nascosti</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-small btn-outline" data-freset hidden>Azzera filtri</button>
+        </div>
         <ul class="plist" data-plist></ul>
       </section>
 
@@ -174,6 +189,9 @@ import Layout from '../../layouts/Layout.astro';
   .panel-head h2 { font-size: 40px; }
   .count { font-family: var(--sans); font-size: 18px; font-weight: 400; }
   .hint { margin: 12px 0 20px; font-size: 15px; }
+  .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 20px; }
+  .filters label { flex: 0 1 260px; }
+  .filters .btn { min-height: 48px; }
 
   /* lista prodotti */
   .plist, .clist { list-style: none; margin: 0 0 80px; padding: 0; display: flex; flex-direction: column; gap: 12px; }

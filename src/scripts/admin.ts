@@ -100,18 +100,53 @@ async function refresh() {
 
 const catName = (id: number | null) => categories.find((c) => c.id === id)?.name ?? 'Senza categoria';
 
+// ---------- filtri ----------
+// valori: 'all' | id categoria | 'none' (senza categoria)
+let filterCat = 'all';
+// valori: 'all' | 'on' | 'off'
+let filterAvail = 'all';
+
+function renderFilterOptions() {
+  const sel = $<HTMLSelectElement>('[data-fcat]');
+  sel.replaceChildren(new Option('Tutte le categorie', 'all'));
+  for (const c of categories) sel.append(new Option(c.name, String(c.id)));
+  if (products.some((p) => p.category_id == null || !categories.some((c) => c.id === p.category_id))) {
+    sel.append(new Option('Senza categoria', 'none'));
+  }
+  // se la categoria scelta non esiste più, torna a "tutte"
+  if (![...sel.options].some((o) => o.value === filterCat)) filterCat = 'all';
+  sel.value = filterCat;
+}
+
+const matchesFilters = (p: Product) => {
+  if (filterAvail === 'on' && !p.is_available) return false;
+  if (filterAvail === 'off' && p.is_available) return false;
+  if (filterCat === 'none') return p.category_id == null || !categories.some((c) => c.id === p.category_id);
+  if (filterCat !== 'all') return p.category_id === Number(filterCat);
+  return true;
+};
+
 // ---------- lista prodotti ----------
 function renderProducts() {
   const list = $('[data-plist]');
   list.replaceChildren();
-  $('[data-pcount]').textContent = `(${products.length})`;
+  renderFilterOptions();
+
+  const shown = products.filter(matchesFilters);
+  const filtering = filterCat !== 'all' || filterAvail !== 'all';
+  $('[data-pcount]').textContent = filtering ? `(${shown.length} di ${products.length})` : `(${products.length})`;
+  $('[data-freset]').hidden = !filtering;
 
   if (!products.length) {
     list.append(el('li', 'empty', 'Nessun prodotto. Tocca "Nuovo prodotto" per aggiungere il primo.'));
     return;
   }
+  if (!shown.length) {
+    list.append(el('li', 'empty', 'Nessun prodotto con questi filtri.'));
+    return;
+  }
 
-  for (const p of products) {
+  for (const p of shown) {
     const li = el('li', p.is_available ? '' : 'off');
 
     const src = imageUrl(p.image_path);
@@ -166,6 +201,8 @@ async function toggleAvailable(p: Product, cb: HTMLInputElement) {
   }
   p.is_available = cb.checked;
   cb.closest('li')?.classList.toggle('off', !p.is_available);
+  // con un filtro di disponibilità attivo, il prodotto esce dalla lista
+  if (filterAvail !== 'all') renderProducts();
   toast(p.is_available ? `"${p.name}" ora è visibile sul sito` : `"${p.name}" nascosto dal sito`);
 }
 
@@ -403,6 +440,22 @@ export async function initAdmin() {
       });
     }),
   );
+
+  // filtri
+  $<HTMLSelectElement>('[data-fcat]').addEventListener('change', (ev) => {
+    filterCat = (ev.currentTarget as HTMLSelectElement).value;
+    renderProducts();
+  });
+  $<HTMLSelectElement>('[data-favail]').addEventListener('change', (ev) => {
+    filterAvail = (ev.currentTarget as HTMLSelectElement).value;
+    renderProducts();
+  });
+  $('[data-freset]').addEventListener('click', () => {
+    filterCat = 'all';
+    filterAvail = 'all';
+    $<HTMLSelectElement>('[data-favail]').value = 'all';
+    renderProducts();
+  });
 
   // prodotti
   $('[data-new]').addEventListener('click', () => openForm(null));
