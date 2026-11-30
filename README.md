@@ -42,13 +42,30 @@ Le modifiche fatte nel pannello compaiono subito sul sito: le pagine leggono i d
 
 ## Sostituire i video della scena iniziale
 
-Da ogni clip si estraggono i fotogrammi (uno ogni due), larghi 1024 px, in WebP:
+La scena esiste in due forme: sul computer i fotogrammi seguono lo scroll, su telefoni e tablet
+parte da sola un video unico. Quando cambi una clip vanno rifatti entrambi.
+
+**Fotogrammi** (computer): da ogni clip uno ogni due, larghi 1024 px, in WebP:
 
 ```sh
 ffmpeg -i clip.mp4 -an -vf "select=not(mod(n\,2)),scale=1024:-2" -vsync vfr -c:v libwebp -quality 60 %02d.webp
 ```
 
 Mettili in `public/frames/<clip>/` e, se il numero cambia, aggiorna `count` in `src/scripts/hero.ts`.
+
+**Video** (telefoni e tablet): le tre clip montate con dissolvenze di 1 secondo, senza audio:
+
+```sh
+ffmpeg -i latte.mp4 -i cagliata.mp4 -i forma.mp4 -filter_complex \
+  "[0:v][1:v]xfade=transition=fade:duration=1:offset=6.93[a];[a][2:v]xfade=transition=fade:duration=1:offset=13.86,format=yuv420p[v]" \
+  -map "[v]" -an -c:v libx264 -preset slow -crf 28 -profile:v high -movflags +faststart public/video/scena.mp4
+```
+
+Gli `offset` sono "durata della clip − 1 s" (le clip attuali durano 7,93 s). Se le durate cambiano,
+aggiorna gli offset e `FILM_MAP` in `src/scripts/hero.ts`, che collega i tempi del video alle frasi.
+
+Infine incrementa `ASSETS_V` in `src/scripts/hero.ts`: fotogrammi e video restano in cache per un
+anno, e senza una versione nuova chi ha già visitato il sito continuerebbe a vedere quelli vecchi.
 
 ## Netlify
 

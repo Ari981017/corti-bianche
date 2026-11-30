@@ -16,8 +16,10 @@ create table products (
   name text not null,
   slug text not null unique,
   description text,
-  price numeric(10,2) not null check (price >= 0),
+  price numeric(10,2) not null check (price > 0),
   unit text not null default 'kg' check (unit in ('kg', 'etto', 'pezzo', 'confezione')),
+  -- peso di un pezzo o di una confezione: serve a mostrare anche il prezzo al kg
+  weight_g int check (weight_g > 0),
   category_id bigint references categories(id) on delete set null,
   image_path text,
   is_available boolean not null default true,
@@ -60,9 +62,16 @@ create policy "public read available products" on products for select using (is_
 create policy "admin all products" on products
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- Bucket pubblico per le foto (lettura tramite URL pubblico, nessuna policy di select)
-insert into storage.buckets (id, name, public) values ('products', 'products', true);
+-- Bucket pubblico per le foto (i visitatori le leggono tramite URL pubblico).
+-- Il pannello carica solo WebP/JPEG già rimpiccioliti: il limite vale anche
+-- per chi chiamasse l'API direttamente.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('products', 'products', true, 2097152, array['image/webp', 'image/jpeg']);
 
+-- Necessaria anche per cancellare: senza select la delete non vede i file e ne
+-- rimuove 0 senza errore. Solo per gli admin: i visitatori non elencano il bucket.
+create policy "admin read images" on storage.objects
+  for select to authenticated using (bucket_id = 'products' and public.is_admin());
 create policy "admin upload images" on storage.objects
   for insert to authenticated with check (bucket_id = 'products' and public.is_admin());
 create policy "admin update images" on storage.objects

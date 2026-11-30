@@ -1,5 +1,6 @@
 ---
-/* Dati dello spaccio: da completare (o da spostare su Supabase se la famiglia deve poterli cambiare). */
+/* Dati dello spaccio in src/data/sito.ts (condivisi con il piè di pagina). */
+import { sito } from '../data/sito';
 ---
 
 <section id="visita" class="section visita">
@@ -11,14 +12,14 @@
     </div>
 
     <dl class="info reveal">
-      <div><dt>Dove</dt><dd>[Via e numero]<br />[Comune]</dd></div>
-      <div><dt>Orari dello spaccio</dt><dd>[Giorni]<br />[Orari]</dd></div>
-      <div><dt>Contatti</dt><dd>[Telefono]<br />[Email]</dd></div>
+      <div><dt>Dove</dt><dd>{sito.indirizzo.via}<br />{sito.indirizzo.comune}</dd></div>
+      <div><dt>Orari dello spaccio</dt><dd>{sito.orari.giorni}<br />{sito.orari.ore}</dd></div>
+      <div><dt>Contatti</dt><dd>{sito.telefono}<br />{sito.email}</dd></div>
     </dl>
 
     <div class="actions">
-      <a href="#" class="btn btn-chiaro">Come arrivare</a>
-      <a href="#" class="btn btn-ghost">Seguici su Instagram</a>
+      <a href={sito.mappa} class="btn btn-chiaro">Come arrivare</a>
+      <a href={sito.instagram} class="btn btn-ghost">Seguici su Instagram</a>
     </div>
   </div>
 </section>

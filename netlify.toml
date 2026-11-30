@@ -5,19 +5,39 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# I fotogrammi della scena iniziale non cambiano: cache lunga
+# Vecchio indirizzo del catalogo: redirect permanente (force: vince sulla
+# pagina di redirect che Astro genera in dist/products/)
+[[redirects]]
+  from = "/products"
+  to = "/prodotti"
+  status = 301
+  force = true
+
+# Fotogrammi e video della scena iniziale hanno la versione nell'URL (?v=, vedi
+# ASSETS_V in src/scripts/hero.ts): si possono mettere in cache per sempre
 [[headers]]
   for = "/frames/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
-# Il pannello non deve finire su Google
+[[headers]]
+  for = "/video/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Il pannello non deve finire su Google né essere incorniciato in altri siti
 [[headers]]
   for = "/admin"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "same-origin"
 
 [[headers]]
   for = "/admin/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "same-origin"

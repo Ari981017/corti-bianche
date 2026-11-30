@@ -1,15 +1,17 @@
----
-interface Props {
-  /** se true l'intestazione si appoggia sopra la scena video */
-  overlay?: boolean;
-}
-const { overlay = false } = Astro.props;
----
-
-<header class:list={['site-header', { overlay }]}>
+<header class="site-header">
   <div class="container inner">
     <a href="/" class="brand">Le Corti Bianche</a>
-    <nav aria-label="Principale">
+    <button
+      type="button"
+      class="menu-btn"
+      aria-expanded="false"
+      aria-controls="nav-principale"
+      aria-label="Apri il menu"
+      data-menu-btn
+    >
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path></svg>
+    </button>
+    <nav id="nav-principale" aria-label="Principale" data-menu>
       <a href="/#storia" class="link">Storia</a>
       <a href="/prodotti" class="link">Prodotti</a>
       <a href="/#galleria" class="link">Galleria</a>
@@ -17,6 +19,33 @@ const { overlay = false } = Astro.props;
     </nav>
   </div>
 </header>
+
+<script>
+  // Menu a comparsa per i telefoni (sotto i 720 px i link non stanno nella barra)
+  const btn = document.querySelector<HTMLButtonElement>('[data-menu-btn]');
+  const nav = document.querySelector<HTMLElement>('[data-menu]');
+  if (btn && nav) {
+    const setOpen = (open: boolean) => {
+      nav.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? 'Chiudi il menu' : 'Apri il menu');
+    };
+    btn.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
+    // un link porta altrove (o a un'ancora della stessa pagina): il menu si chiude
+    nav.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a')) setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && nav.classList.contains('open')) {
+        setOpen(false);
+        btn.focus();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('.site-header')) setOpen(false);
+    });
+  }
+</script>
 
 <style>
   .site-header {
@@ -59,8 +88,43 @@ const { overlay = false } = Astro.props;
   }
   .cta:hover { background: #FFFFFF; color: var(--inchiostro); }
 
+  .menu-btn {
+    display: none;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #F4EFE3;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .menu-btn:hover { background: rgba(255, 255, 255, .1); }
+
   @media (max-width: 720px) {
-    .link { display: none; }
     .brand { font-size: 21px; }
+    /* senza JavaScript resta solo il pulsante "Vieni a trovarci", come prima */
+    .link { display: none; }
+
+    :global(.js) .menu-btn { display: flex; }
+    :global(.js) nav {
+      display: none;
+      position: absolute;
+      top: var(--header-h);
+      left: 0;
+      right: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      padding: 12px 24px 24px;
+      background: rgba(31, 36, 32, .97);
+      border-bottom: 1px solid rgba(244, 239, 227, .08);
+      font-size: 18px;
+    }
+    :global(.js) nav.open { display: flex; }
+    :global(.js) .link { display: block; padding: 12px 0; }
+    :global(.js) .cta { margin-top: 12px; text-align: center; padding: 14px 16px; }
   }
 </style>

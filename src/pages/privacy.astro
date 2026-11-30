@@ -1,0 +1,75 @@
+---
+/*
+ * Informativa privacy (art. 13 GDPR) per un sito senza moduli, cookie di
+ * profilazione né statistiche. BOZZA: da far verificare a chi segue la parte
+ * legale prima della pubblicazione, insieme ai dati tra [ ] in src/data/sito.ts.
+ */
+import Layout from '../layouts/Layout.astro';
+import { sito } from '../data/sito';
+
+const aggiornamento = '[data]';
+---
+
+<Layout title="Privacy – Le Corti Bianche" description="Come Le Corti Bianche tratta i dati di chi visita il sito.">
+  <section class="section">
+    <div class="container testo">
+      <span class="eyebrow">Privacy</span>
+      <h1 class="h-section">Informativa privacy</h1>
+      <p class="lead">
+        Questo sito serve a presentare il caseificio e i suoi prodotti. Non ha moduli da compilare,
+        newsletter, cookie di profilazione né strumenti di statistica.
+      </p>
+
+      <h2>Chi tratta i dati</h2>
+      <p>
+        Il titolare del trattamento è {sito.ragioneSociale}, {sito.indirizzo.via}, {sito.indirizzo.comune},
+        P.IVA {sito.piva}. Per qualsiasi richiesta: {sito.email}, {sito.telefono}.
+      </p>
+
+      <h2>Quali dati e perché</h2>
+      <p>
+        Quando visiti il sito, il tuo browser comunica automaticamente alcuni dati tecnici, come
+        l'indirizzo IP, il tipo di browser e le pagine richieste. Li ricevono i servizi che ospitano
+        il sito (Netlify) e che forniscono l'elenco dei prodotti e dei prezzi (Supabase). Servono
+        solo a mostrarti le pagine e a proteggere il sito da abusi; non vengono usati per profilarti.
+      </p>
+      <p>
+        La base giuridica è il legittimo interesse del titolare al funzionamento e alla sicurezza
+        del sito (art. 6, par. 1, lett. f del Regolamento UE 2016/679).
+      </p>
+
+      <h2>Cookie</h2>
+      <p>
+        Il sito non usa cookie di profilazione né di statistica, e i caratteri tipografici sono
+        caricati dal sito stesso, senza servizi esterni. L'area riservata al personale salva nel
+        browser solo i dati di accesso di chi la usa.
+      </p>
+
+      <h2>Fornitori e conservazione</h2>
+      <p>
+        Netlify e Supabase trattano questi dati per conto del titolare e possono farlo anche fuori
+        dall'Unione europea, con le garanzie previste dal Regolamento (ad esempio le clausole
+        contrattuali standard). I dati tecnici sono conservati per il tempo strettamente necessario
+        alla sicurezza del servizio.
+      </p>
+
+      <h2>I tuoi diritti</h2>
+      <p>
+        Puoi chiedere in ogni momento di accedere ai tuoi dati, di correggerli o cancellarli, di
+        limitarne il trattamento o di opporti, scrivendo a {sito.email}. Hai anche il diritto di
+        presentare reclamo al Garante per la protezione dei dati personali
+        (<a href="https://www.garanteprivacy.it" rel="noopener">garanteprivacy.it</a>).
+      </p>
+
+      <p class="agg">Ultimo aggiornamento: {aggiornamento}</p>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .testo { display: flex; flex-direction: column; gap: 18px; max-width: 820px; }
+  .testo .lead { margin-bottom: 12px; }
+  h2 { font-size: 32px; margin-top: 28px; }
+  p { color: var(--testo-2); }
+  .agg { margin-top: 28px; font-size: 15px; color: var(--testo-3); }
+</style>

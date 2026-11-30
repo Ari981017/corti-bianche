@@ -16,8 +16,6 @@ interface Props {
   noindex?: boolean;
   /** true per nascondere intestazione e piè di pagina del sito */
   bare?: boolean;
-  /** true se la pagina inizia con la scena video a tutto schermo */
-  heroOverlay?: boolean;
 }
 
 const {
@@ -25,7 +23,6 @@ const {
   description = 'Le Corti Bianche, caseificio artigianale. Formaggi fatti a mano, come una volta.',
   noindex = false,
   bare = false,
-  heroOverlay = false,
 } = Astro.props;
 ---
 
@@ -46,7 +43,7 @@ const {
     <script is:inline>document.documentElement.classList.add('js');</script>
   </head>
   <body>
-    {!bare && <Header overlay={heroOverlay} />}
+    {!bare && <Header />}
     <main>
       <slot />
     </main>

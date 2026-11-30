@@ -1,4 +1,6 @@
 ---
+import { sito } from '../data/sito';
+
 const anno = new Date().getFullYear();
 ---
 
@@ -12,14 +14,14 @@ const anno = new Date().getFullYear();
 
       <div class="col">
         <h2>Vieni a trovarci</h2>
-        <p>[Via e numero]<br />[Comune]</p>
-        <p class="muted">[Giorni e orari dello spaccio]</p>
+        <p>{sito.indirizzo.via}<br />{sito.indirizzo.comune}</p>
+        <p class="muted">{sito.orari.giorni}, {sito.orari.ore}</p>
       </div>
 
       <div class="col">
         <h2>Contatti</h2>
-        <p>[Telefono]<br />[Email]</p>
-        <a href="#" class="social">Instagram</a>
+        <p>{sito.telefono}<br />{sito.email}</p>
+        <a href={sito.instagram}>Instagram</a>
       </div>
 
       <nav class="col" aria-label="Pagine">
@@ -33,12 +35,12 @@ const anno = new Date().getFullYear();
 
     <div class="bottom">
       <div class="owner">
-        <img src="/img/la-riviera.webp" alt="Logo La Riviera Soc. Agr." width="80" height="53" loading="lazy" />
-        <span>Le Corti Bianche è un caseificio di La Riviera Soc. Agr.<br />P.IVA [numero]</span>
+        <img src="/img/la-riviera.webp" alt={`Logo ${sito.ragioneSociale}`} width="80" height="53" loading="lazy" />
+        <span>Le Corti Bianche è un caseificio di {sito.ragioneSociale}<br />P.IVA {sito.piva}</span>
       </div>
       <div class="legal">
-        <a href="#">Privacy</a>
-        <span>© {anno} La Riviera Soc. Agr.</span>
+        <a href={sito.privacy}>Privacy</a>
+        <span>© {anno} {sito.ragioneSociale}</span>
       </div>
     </div>
   </div>
