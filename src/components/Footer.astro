@@ -4,18 +4,19 @@ import { sito } from '../data/sito';
 const anno = new Date().getFullYear();
 ---
 
-<footer class="site-footer">
+<footer class="site-footer" id="contatti">
   <div class="container">
     <div class="top">
       <div class="brand-col">
         <a href="/" class="brand">Le Corti Bianche</a>
-        <p class="tagline">Formaggi fatti a mano. <span>Come una volta.</span></p>
+        <p class="tagline">Formaggi fatti a mano, come una volta.</p>
       </div>
 
       <div class="col">
         <h2>Vieni a trovarci</h2>
         <p>{sito.indirizzo.via}<br />{sito.indirizzo.comune}</p>
-        <p class="muted">{sito.orari.giorni}, {sito.orari.ore}</p>
+        <p>{sito.orari.giorni}<br />{sito.orari.ore}</p>
+        <a href={sito.mappa}>Come arrivare</a>
       </div>
 
       <div class="col">
@@ -29,7 +30,6 @@ const anno = new Date().getFullYear();
         <a href="/#storia">Storia</a>
         <a href="/prodotti">Prodotti</a>
         <a href="/#galleria">Galleria</a>
-        <a href="/#visita">Apertura</a>
       </nav>
     </div>
 
@@ -51,6 +51,8 @@ const anno = new Date().getFullYear();
     background: var(--inchiostro);
     color: #D8CFBC;
     font-size: 16px;
+    /* "Vieni a trovarci" nell'header porta qui: non finire sotto l'header fisso */
+    scroll-margin-top: var(--header-h);
   }
   .top {
     padding: 88px 0 56px;
@@ -68,21 +70,17 @@ const anno = new Date().getFullYear();
   }
   .brand:hover { color: #FFFFFF; }
   .tagline { margin-top: 14px; font-family: var(--serif); font-size: 22px; color: #D8CFBC; }
-  .tagline span { font-style: italic; color: var(--paglia); }
 
   .col { display: flex; flex-direction: column; gap: 10px; }
   .col h2 {
     font-family: var(--sans);
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 600;
-    letter-spacing: .14em;
-    text-transform: uppercase;
     color: var(--paglia);
     margin-bottom: 6px;
   }
   .col a { color: #F4EFE3; text-decoration: none; width: fit-content; }
   .col a:hover { color: #FFFFFF; text-decoration: underline; text-underline-offset: 3px; }
-  .muted { color: #A39A87; font-size: 15px; }
 
   .bottom {
     border-top: 1px solid rgba(244, 239, 227, .12);

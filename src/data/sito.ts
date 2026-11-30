@@ -1,5 +1,5 @@
 /**
- * Dati dello spaccio usati in più punti del sito (sezione "Apertura" e piè di pagina).
+ * Dati dello spaccio usati in più punti del sito (piè di pagina, avvisi senza JavaScript, privacy).
  * Da completare: i valori tra [ ] sono segnaposto, i link "#" vanno sostituiti.
  */
 export const sito = {

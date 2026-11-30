@@ -32,7 +32,7 @@ export async function loadCatalog(limit?: number) {
 
 /** Crea la scheda di un prodotto (testi inseriti con textContent, mai come HTML) */
 export function productCard(p: Product, categoryName?: string) {
-  const card = el('article', 'pcard reveal');
+  const card = el('article', 'pcard');
 
   const media = el('div', 'pcard-img');
   const src = imageUrl(p.image_path);
