@@ -41,6 +41,33 @@ import Layout from '../../layouts/Layout.astro';
           <button type="button" class="btn" data-new>+ Nuovo prodotto</button>
         </div>
         <p class="muted hint">I prodotti con "Disponibile" spento restano salvati ma non si vedono sul sito.</p>
+        <div class="toolbar" role="search" aria-label="Cerca e filtra i prodotti">
+          <label class="tsearch">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <span class="sr-only">Cerca un prodotto</span>
+            <input type="search" placeholder="Cerca un prodotto…" autocomplete="off" data-fsearch />
+          </label>
+          <div class="dd-group" data-dd-group="cat">
+            <button type="button" class="dd" data-dd="cat" aria-haspopup="menu" aria-expanded="false">
+              Categoria: <strong data-dd-label="cat">Tutte</strong>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+            <button type="button" class="dd-clear" data-dd-clear="cat" aria-label="Togli il filtro categoria" hidden>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+            </button>
+            <div class="dd-menu" role="menu" aria-label="Categoria" data-dd-menu="cat" hidden></div>
+          </div>
+          <div class="dd-group" data-dd-group="avail">
+            <button type="button" class="dd" data-dd="avail" aria-haspopup="menu" aria-expanded="false">
+              Disponibilità: <strong data-dd-label="avail">Tutti</strong>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+            <button type="button" class="dd-clear" data-dd-clear="avail" aria-label="Togli il filtro disponibilità" hidden>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+            </button>
+            <div class="dd-menu" role="menu" aria-label="Disponibilità" data-dd-menu="avail" hidden></div>
+          </div>
+        </div>
         <ul class="plist" data-plist></ul>
       </section>
 
@@ -53,7 +80,7 @@ import Layout from '../../layouts/Layout.astro';
           <label>Nuova categoria<input name="name" placeholder="Es. Freschi" required /></label>
           <button class="btn" type="submit">Aggiungi</button>
         </form>
-        <p class="muted hint">L'ordine decide come appaiono le categorie sul sito (numero più basso = prima).</p>
+        <p class="muted hint">L'ordine decide come appaiono le categorie sul sito (numero più basso = prima). Il nome non si può cambiare: per un nome diverso crea una nuova categoria.</p>
         <ul class="clist" data-clist></ul>
       </section>
     </div>
@@ -83,11 +110,11 @@ import Layout from '../../layouts/Layout.astro';
 
       <label>Nome *<input name="name" required maxlength="120" /></label>
       <label>Indirizzo della pagina (slug)<input name="slug" pattern="[a-z0-9-]+" maxlength="120" /></label>
-      <label>Categoria<select name="category_id" data-catselect></select></label>
+      <label>Categoria *<select name="category_id" required data-catselect></select></label>
       <label>Descrizione<textarea name="description" rows="3" maxlength="600"></textarea></label>
 
       <div class="row">
-        <label>Prezzo (€) *<input name="price" type="number" inputmode="decimal" min="0" step="0.01" required /></label>
+        <label>Prezzo (€) *<input name="price" type="number" inputmode="decimal" min="0.01" step="0.01" required /></label>
         <label>Al / alla
           <select name="unit">
             <option value="kg">kg</option>
@@ -97,6 +124,9 @@ import Layout from '../../layouts/Layout.astro';
           </select>
         </label>
       </div>
+      <label data-weight-field hidden>Peso di un pezzo / una confezione (g)
+        <input name="weight_g" type="number" inputmode="numeric" min="1" step="1" placeholder="Es. 250" />
+      </label>
       <p class="muted small" data-perkg></p>
 
       <div class="row">
@@ -107,7 +137,7 @@ import Layout from '../../layouts/Layout.astro';
         </label>
       </div>
 
-      <p class="error" data-ferror role="alert"></p>
+      <p class="form-alert" data-ferror role="alert"></p>
       <div class="pform-actions">
         <button type="button" class="btn btn-outline" data-cancel>Annulla</button>
         <button type="submit" class="btn" data-save>Salva</button>
@@ -120,11 +150,18 @@ import Layout from '../../layouts/Layout.astro';
 
 <script>
   import { initAdmin } from '../../scripts/admin';
-  initAdmin();
+  // le due viste partono nascoste: se l'avvio fallisce, mostra almeno il login con un messaggio
+  initAdmin().catch((e) => {
+    console.error(e);
+    const login = document.querySelector<HTMLElement>('[data-view="login"]');
+    const err = document.querySelector<HTMLElement>('[data-login-error]');
+    if (login) login.hidden = false;
+    if (err) err.textContent = 'Il pannello non si è avviato correttamente: ricarica la pagina.';
+  });
 </script>
 
-<style>
-  :global(body) { background: var(--calce); }
+<style is:global>
+  body { background: var(--calce); }
   .muted { color: var(--testo-3); }
   .small { font-size: 14px; }
   .error { color: #B3261E; font-size: 15px; min-height: 1em; }
@@ -142,6 +179,23 @@ import Layout from '../../layouts/Layout.astro';
     width: 100%;
   }
   input:focus, select:focus, textarea:focus { outline: 3px solid var(--paglia); outline-offset: 1px; border-color: var(--verde); }
+
+  /* errori della scheda prodotto: sul campo sbagliato, e in un riquadro quelli di salvataggio */
+  [aria-invalid='true'] { border-color: #B3261E !important; box-shadow: 0 0 0 1px #B3261E; background: #FFF8F7 !important; }
+  .field-error { display: flex; gap: 6px; color: #B3261E; font-size: 14px; font-weight: 600; }
+  .field-error::before, .form-alert::before { content: '⚠'; }
+  .form-alert {
+    display: flex;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #FBEAE8;
+    box-shadow: inset 0 0 0 1px #F0C4BF;
+    color: #8C1D18;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .form-alert:empty { display: none; }
 
   .btn-small { min-height: 40px; padding: 8px 16px; font-size: 15px; }
   .btn-outline { background: transparent; color: var(--verde); box-shadow: inset 0 0 0 1.5px var(--verde); }
@@ -174,31 +228,60 @@ import Layout from '../../layouts/Layout.astro';
   .panel-head h2 { font-size: 40px; }
   .count { font-family: var(--sans); font-size: 18px; font-weight: 400; }
   .hint { margin: 12px 0 20px; font-size: 15px; }
+  /* barra di ricerca e filtri */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--bianco); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--bordo); padding: 8px; margin-bottom: 20px; }
+  .tsearch { flex: 1 1 240px; flex-direction: row; align-items: center; gap: 10px; padding: 0 10px; color: var(--testo-3); font-weight: 400; }
+  .tsearch input[type='search'] { border: 0; padding: 8px 0; min-height: 44px; background: transparent; }
+  .tsearch input[type='search']:focus { outline: none; }
+  .tsearch:focus-within { box-shadow: 0 0 0 3px var(--paglia); border-radius: 10px; }
+  .dd-group { position: relative; display: inline-flex; align-items: stretch; border-radius: 10px; background: var(--calce); box-shadow: inset 0 0 0 1px var(--bordo); }
+  .dd { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--testo); font: 400 15px var(--sans); cursor: pointer; border-radius: 10px; }
+  .dd strong { font-weight: 600; color: var(--verde); }
+  .dd-clear { border: 0; background: transparent; color: inherit; width: 40px; min-height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 0 10px 10px 0; }
+  .dd-group.active { background: var(--verde); box-shadow: none; }
+  .dd-group.active .dd, .dd-group.active .dd-clear { color: var(--calce); }
+  .dd-group.active .dd strong { color: var(--paglia); }
+  .dd-group.active .dd { padding-right: 4px; }
+  .dd-clear:hover, .dd:hover { background: rgba(0,0,0,.06); }
+  .dd-group.active .dd-clear:hover, .dd-group.active .dd:hover { background: rgba(255,255,255,.12); }
+  .dd-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; min-width: 240px; max-height: 360px; overflow: auto; background: var(--bianco); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.16), 0 0 0 1px var(--bordo); padding: 6px; display: flex; flex-direction: column; }
+  .dd-menu button { display: flex; justify-content: space-between; gap: 24px; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; font: 400 15px var(--sans); color: var(--testo); text-align: left; cursor: pointer; }
+  .dd-menu button .n { color: var(--testo-3); }
+  .dd-menu button:hover, .dd-menu button:focus-visible { background: var(--calce); outline: none; }
+  .dd-menu button.sel { background: var(--calce-scuro); font-weight: 600; color: var(--verde); }
+  .dd-menu button.sel .n { color: var(--verde); }
+  @media (max-width: 560px) {
+    .tsearch { flex-basis: 100%; }
+    .dd-group { flex: 1 1 auto; }
+    .dd { flex: 1 1 auto; }
+    .dd svg { margin-left: auto; }
+    .dd-menu { left: 0; right: auto; }
+  }
 
   /* lista prodotti */
   .plist, .clist { list-style: none; margin: 0 0 80px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .plist :global(li) { background: var(--bianco); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--bordo); padding: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-  .plist :global(li.off) { opacity: .65; }
-  .plist :global(.thumb) { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex: 0 0 auto; background: #E6DBC2; }
-  .plist :global(.pinfo) { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .plist :global(.pname) { font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.1; }
-  .plist :global(.pmeta) { font-size: 15px; color: var(--testo-3); }
-  .plist :global(.pactions) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  .plist :global(.empty), .clist :global(.empty) { background: transparent; box-shadow: none; color: var(--testo-3); }
+  .plist li { background: var(--bianco); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--bordo); padding: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  .plist li.off { opacity: .65; }
+  .plist .thumb { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex: 0 0 auto; background: #E6DBC2; }
+  .plist .pinfo { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .plist .pname { font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.1; }
+  .plist .pmeta { font-size: 15px; color: var(--testo-3); }
+  .plist .pactions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .plist .empty, .clist .empty { background: transparent; box-shadow: none; color: var(--testo-3); }
 
   /* interruttore */
-  .switch-label, .plist :global(.switch-label) { flex-direction: row; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
-  .switch, .plist :global(.switch) { appearance: none; width: 48px; height: 28px; border-radius: 999px; background: #CFC7B4; position: relative; cursor: pointer; transition: background .2s; flex: 0 0 auto; margin: 0; }
-  .switch::after, .plist :global(.switch::after) { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
-  .switch:checked, .plist :global(.switch:checked) { background: var(--verde); }
-  .switch:checked::after, .plist :global(.switch:checked::after) { transform: translateX(20px); }
+  .switch-label, .plist .switch-label { flex-direction: row; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
+  .switch, .plist .switch { appearance: none; width: 48px; height: 28px; border-radius: 999px; background: #CFC7B4; position: relative; cursor: pointer; transition: background .2s; flex: 0 0 auto; margin: 0; }
+  .switch::after, .plist .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch:checked, .plist .switch:checked { background: var(--verde); }
+  .switch:checked::after, .plist .switch:checked::after { transform: translateX(20px); }
 
   /* categorie */
   .cat-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 16px; }
   .cat-add label { flex: 1 1 240px; }
-  .clist :global(li) { background: var(--bianco); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--bordo); padding: 12px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-  .clist :global(.cname) { flex: 1 1 220px; }
-  .clist :global(.cpos) { flex: 0 0 110px; }
+  .clist li { background: var(--bianco); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--bordo); padding: 12px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+  .clist .cname { flex: 1 1 220px; align-self: center; font-size: 18px; font-weight: 600; }
+  .clist .cpos { flex: 0 0 110px; }
 
   /* scheda prodotto */
   .pdialog { width: min(640px, calc(100% - 24px)); max-height: calc(100% - 24px); border: 0; border-radius: 22px; padding: 0; background: var(--calce); color: var(--testo); }
@@ -216,6 +299,7 @@ import Layout from '../../layouts/Layout.astro';
   .pform-actions { display: flex; justify-content: flex-end; gap: 12px; position: sticky; bottom: 0; background: var(--calce); padding-top: 8px; }
 
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); background: var(--inchiostro); color: #F4EFE3; padding: 14px 22px; border-radius: 999px; font-weight: 600; transition: transform .3s; z-index: 200; max-width: calc(100% - 32px); }
+  .toast:not(.show) { visibility: hidden; transition: transform .3s, visibility 0s .3s; }
   .toast.show { transform: translate(-50%, 0); }
   .toast.err { background: #B3261E; }
 

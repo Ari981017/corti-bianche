@@ -1,31 +1,31 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import ProdottiNoScript from '../../components/ProdottiNoScript.astro';
 ---
 
 <Layout title="Prodotti – Le Corti Bianche" description="I formaggi di Le Corti Bianche: freschi, semistagionati e stagionati, con prezzi aggiornati.">
   <section class="section">
     <div class="container">
       <div class="head">
-        <span class="eyebrow">Prodotti</span>
-        <h1 class="h-section">Freschi. Stagionati. <span class="it">Tutti nostri.</span></h1>
+        <h1 class="h-section">Prodotti e prezzi</h1>
         <p class="lead">Prezzi e disponibilità sono aggiornati dal caseificio. Per ordini e prenotazioni chiamaci o passa allo spaccio.</p>
       </div>
 
-      <nav class="cats" aria-label="Categorie" data-cats hidden></nav>
+      <div class="chips" role="group" aria-label="Filtra per categoria" data-chips hidden></div>
       <p class="status" data-status>Caricamento dei prodotti…</p>
-      <div data-list></div>
+      <ProdottiNoScript />
+      <div class="pgrid" data-list></div>
     </div>
   </section>
 </Layout>
 
 <script>
   import { loadCatalog, productCard } from '../../lib/products';
-  import { initReveal } from '../../scripts/reveal';
-  import type { Product } from '../../lib/supabase';
+  import { el } from '../../lib/dom';
 
   const status = document.querySelector<HTMLElement>('[data-status]')!;
   const list = document.querySelector<HTMLElement>('[data-list]')!;
-  const nav = document.querySelector<HTMLElement>('[data-cats]')!;
+  const chips = document.querySelector<HTMLElement>('[data-chips]')!;
 
   try {
     const { products, categories } = await loadCatalog();
@@ -34,34 +34,32 @@ import Layout from '../../layouts/Layout.astro';
     } else {
       status.remove();
 
-      // raggruppa per categoria, nell'ordine scelto nel pannello
-      const groups: { id: string; name: string; items: Product[] }[] = categories.map((c) => ({
-        id: c.slug,
-        name: c.name,
-        items: products.filter((p) => p.category_id === c.id),
-      }));
-      const others = products.filter((p) => !categories.some((c) => c.id === p.category_id));
-      if (others.length) groups.push({ id: 'altri', name: 'Altri prodotti', items: others });
+      // tutti i prodotti in un'unica griglia, nell'ordine scelto nel pannello
+      const catName = new Map(categories.map((c) => [c.id, c.name]));
+      const cards = products.map((p) => {
+        const card = productCard(p, catName.get(p.category_id ?? -1));
+        card.dataset.cat = String(p.category_id ?? '');
+        list.append(card);
+        return card;
+      });
 
-      for (const g of groups.filter((g) => g.items.length)) {
-        const link = document.createElement('a');
-        link.href = `#${g.id}`;
-        link.textContent = g.name;
-        nav.append(link);
-
-        const section = document.createElement('section');
-        section.id = g.id;
-        section.className = 'group';
-        const h2 = document.createElement('h2');
-        h2.textContent = g.name;
-        const grid = document.createElement('div');
-        grid.className = 'pgrid';
-        for (const p of g.items) grid.append(productCard(p));
-        section.append(h2, grid);
-        list.append(section);
+      // filtri: "Tutti" più le categorie che hanno almeno un prodotto
+      const used = categories.filter((c) => products.some((p) => p.category_id === c.id));
+      const filter = (id: string) => {
+        for (const b of chips.querySelectorAll<HTMLButtonElement>('button')) {
+          b.setAttribute('aria-pressed', String(b.dataset.id === id));
+        }
+        for (const c of cards) c.hidden = id !== '' && c.dataset.cat !== id;
+      };
+      for (const [id, name] of [['', 'Tutti'], ...used.map((c) => [String(c.id), c.name])]) {
+        const b = el('button', 'chip', name);
+        b.type = 'button';
+        b.dataset.id = id;
+        b.addEventListener('click', () => filter(id));
+        chips.append(b);
       }
-      nav.hidden = nav.children.length < 2;
-      initReveal();
+      chips.hidden = used.length < 2;
+      filter('');
     }
   } catch (e) {
     console.error(e);
@@ -71,17 +69,18 @@ import Layout from '../../layouts/Layout.astro';
 
 <style>
   .head { display: flex; flex-direction: column; gap: 20px; max-width: 820px; }
-  .cats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 48px; }
-  .cats :global(a) {
-    padding: 10px 18px;
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 48px; }
+  .chips :global(.chip) {
+    border: 1px solid var(--bordo);
+    background: var(--bianco);
     border-radius: 999px;
-    background: var(--calce-scuro);
+    padding: 9px 16px;
+    font: 600 15px var(--sans);
     color: var(--verde);
-    font-weight: 600;
-    text-decoration: none;
+    cursor: pointer;
   }
-  .cats :global(a:hover) { background: var(--paglia); }
+  .chips :global(.chip:hover) { border-color: var(--verde); }
+  .chips :global(.chip[aria-pressed='true']) { background: var(--verde); border-color: var(--verde); color: var(--calce); }
   .status { margin-top: 48px; color: var(--testo-2); }
-  [data-list] :global(.group) { margin-top: 72px; scroll-margin-top: calc(var(--header-h) + 24px); }
-  [data-list] :global(.group h2) { font-size: 44px; margin-bottom: 28px; }
+  .pgrid { margin-top: 32px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
 </style>

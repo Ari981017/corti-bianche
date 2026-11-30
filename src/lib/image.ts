@@ -1,9 +1,10 @@
 /**
  * Ridimensiona una foto nel browser prima del caricamento
- * (le foto del telefono pesano diversi MB). Lato lungo massimo `max` px,
- * in WebP se il browser lo supporta, altrimenti JPEG.
+ * (le foto del telefono pesano diversi MB). Lato lungo massimo `max` px:
+ * 900 px bastano per le schede del catalogo, nitide anche sugli schermi
+ * dei telefoni. In WebP se il browser lo supporta, altrimenti JPEG.
  */
-export async function resizeImage(file: File, max = 1600, quality = 0.82) {
+export async function resizeImage(file: File, max = 900, quality = 0.82) {
   const source = await decode(file);
   const w0 = source.width;
   const h0 = source.height;
@@ -37,6 +38,9 @@ async function decode(file: File): Promise<ImageBitmap | HTMLImageElement> {
       img.src = url;
       await img.decode();
       return img;
+    } catch {
+      // es. foto HEIC dell'iPhone su Chrome/Android: il browser non sa leggerle
+      throw new Error('Questo formato di foto non si riesce a leggere: prova con una foto JPG o PNG.');
     } finally {
       URL.revokeObjectURL(url);
     }

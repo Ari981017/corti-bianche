@@ -38,7 +38,13 @@ body {
   font-size: 18px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  /* footer sempre in fondo, anche sulle pagine corte */
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
 }
+body > main { flex: 1 0 auto; }
 
 h1, h2, h3 {
   font-family: var(--serif);
@@ -46,6 +52,8 @@ h1, h2, h3 {
   line-height: 1;
   margin: 0;
   letter-spacing: -0.005em;
+  /* righe di lunghezza simile: niente parola sola sull'ultima riga */
+  text-wrap: balance;
 }
 
 p { margin: 0; }
@@ -72,14 +80,6 @@ a:hover { color: var(--verde-scuro); }
 
 .section { padding-top: 140px; padding-bottom: 140px; }
 @media (max-width: 720px) { .section { padding-top: 96px; padding-bottom: 96px; } }
-
-.eyebrow {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--verde);
-}
 
 .h-section { font-size: clamp(44px, 6vw, 88px); }
 
@@ -123,22 +123,19 @@ a:hover { color: var(--verde-scuro); }
   font-weight: 600;
 }
 
-/* Comparsa allo scroll (attivata da src/scripts/reveal.ts) */
-.js .reveal { opacity: 0; transform: translateY(40px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
-.js .reveal.is-in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } }
+/* senza JavaScript i prodotti non arrivano: niente "Caricamento…" infinito (c'è il <noscript>) */
+html:not(.js) [data-status] { display: none; }
 
 /* Schede prodotto (home e catalogo) */
 .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
-.pcard { background: #FBF8F1; border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
-.pcard-img { aspect-ratio: 1 / 1; overflow: hidden; background: #E6DBC2; }
-.pcard-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s cubic-bezier(.2,.7,.2,1); }
-.pcard:hover .pcard-img img { transform: scale(1.06); }
-.pcard-body { padding: 24px; display: flex; flex-direction: column; gap: 8px; }
-.pcard-cat { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--verde); }
-.pcard h3 { font-size: 30px; }
-.pcard-desc { font-size: 16px; color: var(--testo-2); }
-.pcard-price { font-size: 18px; font-weight: 600; margin-top: 4px; }
+.pcard { background: var(--bianco); border: 1px solid var(--bordo); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.pcard-img { aspect-ratio: 4 / 3; overflow: hidden; background: #E6DBC2; }
+.pcard-img img { width: 100%; height: 100%; object-fit: cover; }
+.pcard-body { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 6px; }
+.pcard-cat { font-size: 14px; color: var(--testo-3); }
+.pcard h3 { font-size: 26px; }
+.pcard-desc { font-size: 15px; color: var(--testo-2); }
+.pcard-price { font-size: 17px; font-weight: 600; margin-top: 4px; }
 .pcard-price small { display: block; font-size: 14px; font-weight: 400; color: var(--testo-3); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }

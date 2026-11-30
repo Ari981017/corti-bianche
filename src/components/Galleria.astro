@@ -13,10 +13,9 @@ const foto = [
 
 <section id="galleria" class="section">
   <div class="container">
-    <div class="head reveal">
-      <span class="eyebrow">Galleria</span>
-      <h2 class="h-section">Dentro <span class="it">il caseificio.</span></h2>
-      <p class="lead">Tocca una foto per ingrandirla.</p>
+    <div class="head">
+      <h2 class="h-section">Dentro il caseificio.</h2>
+      <p class="lead">Apri una foto per vederla più grande.</p>
     </div>
 
     <div class="gallery">
@@ -39,7 +38,7 @@ const foto = [
       <button type="button" class="lb-btn" aria-label="Foto precedente" data-prev>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
       </button>
-      <span data-count></span>
+      <span aria-live="polite" data-count></span>
       <button type="button" class="lb-btn" aria-label="Foto successiva" data-next>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
       </button>
