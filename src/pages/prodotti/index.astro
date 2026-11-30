@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import ProdottiNoScript from '../../components/ProdottiNoScript.astro';
 ---
 
 <Layout title="Prodotti – Le Corti Bianche" description="I formaggi di Le Corti Bianche: freschi, semistagionati e stagionati, con prezzi aggiornati.">
@@ -13,6 +14,7 @@ import Layout from '../../layouts/Layout.astro';
 
       <nav class="cats" aria-label="Categorie" data-cats hidden></nav>
       <p class="status" data-status>Caricamento dei prodotti…</p>
+      <ProdottiNoScript />
       <div data-list></div>
     </div>
   </section>
@@ -35,13 +37,15 @@ import Layout from '../../layouts/Layout.astro';
       status.remove();
 
       // raggruppa per categoria, nell'ordine scelto nel pannello
+      // id con prefisso: uno slug di categoria non può scontrarsi con "altri"
+      // né con altri id della pagina
       const groups: { id: string; name: string; items: Product[] }[] = categories.map((c) => ({
-        id: c.slug,
+        id: `cat-${c.slug}`,
         name: c.name,
         items: products.filter((p) => p.category_id === c.id),
       }));
       const others = products.filter((p) => !categories.some((c) => c.id === p.category_id));
-      if (others.length) groups.push({ id: 'altri', name: 'Altri prodotti', items: others });
+      if (others.length) groups.push({ id: 'cat--altri', name: 'Altri prodotti', items: others });
 
       for (const g of groups.filter((g) => g.items.length)) {
         const link = document.createElement('a');
@@ -61,7 +65,7 @@ import Layout from '../../layouts/Layout.astro';
         list.append(section);
       }
       nav.hidden = nav.children.length < 2;
-      initReveal();
+      initReveal(list);
     }
   } catch (e) {
     console.error(e);

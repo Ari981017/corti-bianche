@@ -1,5 +1,6 @@
 ---
 /* Anteprima dei prodotti in home: i primi 3, letti da Supabase nel browser. */
+import ProdottiNoScript from './ProdottiNoScript.astro';
 ---
 
 <section id="prodotti" class="section prodotti">
@@ -13,6 +14,7 @@
     </div>
 
     <p class="status" data-status>Caricamento dei prodotti…</p>
+    <ProdottiNoScript />
     <div class="pgrid" data-grid></div>
 
     <a href="/prodotti" class="btn all">Vedi tutti i prodotti</a>
@@ -34,7 +36,7 @@
     } else {
       status.remove();
       for (const p of products) grid.append(productCard(p, catName.get(p.category_id ?? -1)));
-      initReveal();
+      initReveal(grid);
     }
   } catch (e) {
     console.error(e);

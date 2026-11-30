@@ -80,7 +80,7 @@ import Layout from '../../layouts/Layout.astro';
           <label>Nuova categoria<input name="name" placeholder="Es. Freschi" required /></label>
           <button class="btn" type="submit">Aggiungi</button>
         </form>
-        <p class="muted hint">L'ordine decide come appaiono le categorie sul sito (numero più basso = prima).</p>
+        <p class="muted hint">L'ordine decide come appaiono le categorie sul sito (numero più basso = prima). Il nome non si può cambiare: per un nome diverso crea una nuova categoria.</p>
         <ul class="clist" data-clist></ul>
       </section>
     </div>
@@ -110,11 +110,11 @@ import Layout from '../../layouts/Layout.astro';
 
       <label>Nome *<input name="name" required maxlength="120" /></label>
       <label>Indirizzo della pagina (slug)<input name="slug" pattern="[a-z0-9-]+" maxlength="120" /></label>
-      <label>Categoria<select name="category_id" data-catselect></select></label>
+      <label>Categoria *<select name="category_id" required data-catselect></select></label>
       <label>Descrizione<textarea name="description" rows="3" maxlength="600"></textarea></label>
 
       <div class="row">
-        <label>Prezzo (€) *<input name="price" type="number" inputmode="decimal" min="0" step="0.01" required /></label>
+        <label>Prezzo (€) *<input name="price" type="number" inputmode="decimal" min="0.01" step="0.01" required /></label>
         <label>Al / alla
           <select name="unit">
             <option value="kg">kg</option>
@@ -124,6 +124,9 @@ import Layout from '../../layouts/Layout.astro';
           </select>
         </label>
       </div>
+      <label data-weight-field hidden>Peso di un pezzo / una confezione (g)
+        <input name="weight_g" type="number" inputmode="numeric" min="1" step="1" placeholder="Es. 250" />
+      </label>
       <p class="muted small" data-perkg></p>
 
       <div class="row">
@@ -134,7 +137,7 @@ import Layout from '../../layouts/Layout.astro';
         </label>
       </div>
 
-      <p class="error" data-ferror role="alert"></p>
+      <p class="form-alert" data-ferror role="alert"></p>
       <div class="pform-actions">
         <button type="button" class="btn btn-outline" data-cancel>Annulla</button>
         <button type="submit" class="btn" data-save>Salva</button>
@@ -147,7 +150,14 @@ import Layout from '../../layouts/Layout.astro';
 
 <script>
   import { initAdmin } from '../../scripts/admin';
-  initAdmin();
+  // le due viste partono nascoste: se l'avvio fallisce, mostra almeno il login con un messaggio
+  initAdmin().catch((e) => {
+    console.error(e);
+    const login = document.querySelector<HTMLElement>('[data-view="login"]');
+    const err = document.querySelector<HTMLElement>('[data-login-error]');
+    if (login) login.hidden = false;
+    if (err) err.textContent = 'Il pannello non si è avviato correttamente: ricarica la pagina.';
+  });
 </script>
 
 <style is:global>
@@ -169,6 +179,23 @@ import Layout from '../../layouts/Layout.astro';
     width: 100%;
   }
   input:focus, select:focus, textarea:focus { outline: 3px solid var(--paglia); outline-offset: 1px; border-color: var(--verde); }
+
+  /* errori della scheda prodotto: sul campo sbagliato, e in un riquadro quelli di salvataggio */
+  [aria-invalid='true'] { border-color: #B3261E !important; box-shadow: 0 0 0 1px #B3261E; background: #FFF8F7 !important; }
+  .field-error { display: flex; gap: 6px; color: #B3261E; font-size: 14px; font-weight: 600; }
+  .field-error::before, .form-alert::before { content: '⚠'; }
+  .form-alert {
+    display: flex;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #FBEAE8;
+    box-shadow: inset 0 0 0 1px #F0C4BF;
+    color: #8C1D18;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .form-alert:empty { display: none; }
 
   .btn-small { min-height: 40px; padding: 8px 16px; font-size: 15px; }
   .btn-outline { background: transparent; color: var(--verde); box-shadow: inset 0 0 0 1.5px var(--verde); }
@@ -253,7 +280,7 @@ import Layout from '../../layouts/Layout.astro';
   .cat-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 16px; }
   .cat-add label { flex: 1 1 240px; }
   .clist li { background: var(--bianco); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--bordo); padding: 12px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-  .clist .cname { flex: 1 1 220px; }
+  .clist .cname { flex: 1 1 220px; align-self: center; font-size: 18px; font-weight: 600; }
   .clist .cpos { flex: 0 0 110px; }
 
   /* scheda prodotto */

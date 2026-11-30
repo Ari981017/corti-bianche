@@ -38,6 +38,9 @@ async function decode(file: File): Promise<ImageBitmap | HTMLImageElement> {
       img.src = url;
       await img.decode();
       return img;
+    } catch {
+      // es. foto HEIC dell'iPhone su Chrome/Android: il browser non sa leggerle
+      throw new Error('Questo formato di foto non si riesce a leggere: prova con una foto JPG o PNG.');
     } finally {
       URL.revokeObjectURL(url);
     }

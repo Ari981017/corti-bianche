@@ -132,6 +132,8 @@ a:hover { color: var(--verde-scuro); }
 /* Comparsa allo scroll (attivata da src/scripts/reveal.ts) */
 .js .reveal { opacity: 0; transform: translateY(40px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
 .js .reveal.is-in { opacity: 1; transform: none; }
+/* senza JavaScript i prodotti non arrivano: niente "Caricamento…" infinito (c'è il <noscript>) */
+html:not(.js) [data-status] { display: none; }
 @media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } }
 
 /* Schede prodotto (home e catalogo) */
