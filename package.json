@@ -9,8 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro",
-    "seed:foto": "node scripts/seed-foto.mjs"
+    "astro": "astro"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.0",
