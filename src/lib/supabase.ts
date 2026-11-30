@@ -29,9 +29,15 @@ export type Product = {
   position: number;
 };
 
+/** true se la foto è un indirizzo web completo (es. foto di prova) e non un file del bucket */
+export const isExternal = (path: string | null) => !!path && /^https?:\/\//.test(path);
+
 /** URL pubblico della foto, o null se il prodotto non ha foto */
-export const imageUrl = (path: string | null) =>
-  path ? supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null;
+export const imageUrl = (path: string | null) => {
+  if (!path) return null;
+  if (isExternal(path)) return path;
+  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+};
 
 const eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 
