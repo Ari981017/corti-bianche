@@ -6,10 +6,10 @@
  */
 export const sito = {
   ragioneSociale: 'La Riviera Soc. Agr.',
-  piva: '[numero]',
-  indirizzo: { via: '[Via e numero]', comune: '[Comune]' },
+  piva: '04720050287',
+  indirizzo: { via: 'Via Boschiera, 1', comune: 'Piazzola sul Brenta' },
   telefono: '[Telefono]',
-  email: '[Email]',
+  email: 'larivierasoc.agr@gmail.com ',
   instagram: '#',
   privacy: '/privacy',
 };
