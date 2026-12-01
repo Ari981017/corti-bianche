@@ -30,6 +30,7 @@
         <p class="h">Poi il tempo <span class="it">fa il resto.</span></p>
       </div>
       <div class="cap k5">
+        <img class="mucche" src="/img/mucche-la-riviera.webp" alt="" width="857" height="576" />
         <p class="h"><img class="scritta" src="/img/scritta-la-riviera.svg" alt="La Riviera" width="1034" height="190" /></p>
         <p class="it-sub">Formaggi fatti a mano. Come una volta.</p>
       </div>
@@ -120,6 +121,13 @@
     line-height: 1;
     font-weight: 700;
     text-shadow: 0 2px 40px rgba(0,0,0,.45);
+  }
+  .cap .mucche {
+    display: block;
+    width: clamp(150px, 19vw, 250px);
+    height: auto;
+    margin-bottom: -6px;
+    filter: drop-shadow(0 2px 18px rgba(0,0,0,.55));
   }
   .cap .scritta {
     display: block;
