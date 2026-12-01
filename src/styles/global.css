@@ -27,8 +27,9 @@
 /* l'attributo hidden deve vincere su qualsiasi display impostato nei componenti */
 [hidden] { display: none !important; }
 
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* niente scroll-behavior: smooth. I link alle sezioni (Storia, Galleria) devono saltare
+   subito: uno scorrimento morbido attraverserebbe la scena iniziale, che segue lo scroll,
+   e farebbe passare il video a tutta velocità. */
 
 body {
   margin: 0;
