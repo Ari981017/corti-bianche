@@ -56,12 +56,15 @@ const anno = new Date().getFullYear();
   .top {
     padding: 88px 0 56px;
     display: grid;
-    grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1.8fr repeat(3, minmax(0, 1fr));
     gap: 40px 48px;
   }
   .brand { display: inline-block; line-height: 0; }
   .brand img { display: block; width: 230px; height: auto; }
-  .tagline { margin-top: 20px; font-family: var(--serif); font-size: 22px; color: #D8CFBC; }
+  .tagline { margin-top: 20px; font-family: var(--serif); font-size: 21px; color: #D8CFBC; text-wrap: balance; }
+  @media (min-width: 1100px) {
+    .tagline { white-space: nowrap; }
+  }
 
   .col { display: flex; flex-direction: column; gap: 10px; }
   .col h2 {
