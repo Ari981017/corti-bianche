@@ -30,7 +30,7 @@
         <p class="h">Poi il tempo <span class="it">fa il resto.</span></p>
       </div>
       <div class="cap k5">
-        <p class="h">La Riviera.</p>
+        <p class="h"><img class="scritta" src="/img/scritta-la-riviera.svg" alt="La Riviera" width="1034" height="190" /></p>
         <p class="it-sub">Formaggi fatti a mano. Come una volta.</p>
       </div>
     </div>
@@ -120,6 +120,12 @@
     line-height: 1;
     font-weight: 700;
     text-shadow: 0 2px 40px rgba(0,0,0,.45);
+  }
+  .cap .scritta {
+    display: block;
+    width: clamp(260px, 58vw, 720px);
+    height: auto;
+    filter: drop-shadow(0 2px 24px rgba(0,0,0,.5));
   }
   .cap .it { display: block; color: var(--paglia); }
   .cap p:not(.h) {
