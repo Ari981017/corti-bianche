@@ -1,0 +1,92 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { sito } from '../data/sito';
+
+const tel = sito.telefono.replace(/[^\d+]/g, '');
+---
+
+<Layout
+  title="Dove trovarci – La Riviera"
+  description="I negozi dove trovare i formaggi de La Riviera. Hai un negozio e vuoi vendere i nostri formaggi? Scrivici."
+>
+  <section class="section">
+    <div class="container">
+      <div class="head">
+        <h1 class="h-section">Dove trovarci</h1>
+        <p class="lead">Non abbiamo un punto vendita nostro: i formaggi de La Riviera li trovi in questi negozi.</p>
+      </div>
+
+      <p class="status" data-status>Caricamento dei negozi…</p>
+      <noscript>
+        <p class="noscript">
+          Per vedere l'elenco dei negozi serve JavaScript attivo nel browser. Puoi anche chiamarci al
+          {sito.telefono} o scriverci a {sito.email}.
+        </p>
+      </noscript>
+      <div class="towns" data-list></div>
+    </div>
+  </section>
+
+  <section id="rivenditori" class="rivenditori">
+    <div class="container inner">
+      <div>
+        <h2>Hai un negozio?</h2>
+        <p>Se vuoi vendere i formaggi de La Riviera nel tuo negozio, scrivici o chiamaci: ne parliamo volentieri.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-chiaro" href={`mailto:${sito.email}`}>Scrivici: {sito.email}</a>
+        <a class="btn btn-ghost" href={`tel:${tel}`}>Chiama: {sito.telefono}</a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { loadStores, storeCard } from '../lib/products';
+  import { el } from '../lib/dom';
+  import { sito } from '../data/sito';
+
+  const status = document.querySelector<HTMLElement>('[data-status]')!;
+  const list = document.querySelector<HTMLElement>('[data-list]')!;
+
+  try {
+    const stores = await loadStores();
+    if (!stores.length) {
+      status.textContent = `Stiamo completando l'elenco dei negozi. Per sapere dove trovare i nostri formaggi chiamaci al ${sito.telefono} o scrivici a ${sito.email}.`;
+    } else {
+      status.remove();
+      // un gruppo per paese, nell'ordine in cui arrivano (già ordinati per paese)
+      const towns = new Map<string, typeof stores>();
+      for (const s of stores) {
+        const key = s.town.trim();
+        if (!towns.has(key)) towns.set(key, []);
+        towns.get(key)!.push(s);
+      }
+      for (const [town, items] of towns) {
+        const group = el('div', 'town');
+        group.append(el('h2', 'town-name', town));
+        const grid = el('div', 'sgrid');
+        for (const s of items) grid.append(storeCard(s));
+        group.append(grid);
+        list.append(group);
+      }
+    }
+  } catch (e) {
+    console.error(e);
+    status.textContent = `Non riusciamo a caricare l'elenco dei negozi in questo momento. Riprova tra poco, oppure chiamaci al ${sito.telefono}.`;
+  }
+</script>
+
+<style>
+  .head { display: flex; flex-direction: column; gap: 20px; max-width: 820px; }
+  .status, .noscript { margin-top: 48px; color: var(--testo-2); max-width: 640px; }
+  .towns { display: flex; flex-direction: column; gap: 56px; margin-top: 56px; }
+  .towns :global(.town-name) { font-size: 36px; margin-bottom: 20px; }
+
+  .rivenditori { background: var(--verde); color: #F4EFE3; padding: 72px 0; scroll-margin-top: var(--header-h); }
+  .rivenditori .inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px 48px; }
+  .rivenditori h2 { font-size: clamp(36px, 4.5vw, 56px); color: #FFFFFF; margin-bottom: 12px; }
+  .rivenditori p { font-size: 19px; max-width: 560px; color: #E4DCC8; }
+  .rivenditori .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  @media (max-width: 720px) { .rivenditori { padding: 56px 0; } }
+</style>

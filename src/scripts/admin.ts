@@ -1,6 +1,6 @@
 /**
- * Pannello admin: accesso, prodotti (crea / modifica / elimina / disponibilità)
- * e categorie. La sicurezza vera la fanno le policy RLS su Supabase:
+ * Pannello admin: accesso, prodotti (crea / modifica / elimina / disponibilità),
+ * categorie e negozi (dove si trovano i formaggi). La sicurezza vera la fanno le policy RLS su Supabase:
  * qui controlliamo solo `is_admin()` per mostrare un messaggio chiaro.
  */
 import {
@@ -8,15 +8,14 @@ import {
   BUCKET,
   imageUrl,
   isExternal,
-  formatPrice,
-  pricePerKg,
+  mapUrl,
   slugify,
-  soldByPiece,
   stripAccents,
   PRODUCT_COLUMNS,
+  STORE_COLUMNS,
   type Category,
   type Product,
-  type Unit,
+  type Store,
 } from '../lib/supabase';
 import { resizeImage } from '../lib/image';
 import { el } from '../lib/dom';
@@ -25,6 +24,9 @@ const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelect
 
 let products: Product[] = [];
 let categories: Category[] = [];
+let stores: Store[] = [];
+/** messaggio da mostrare nella scheda Negozi se non si riescono a leggere */
+let storesError: string | null = null;
 
 // stato della scheda aperta
 type Photo = Awaited<ReturnType<typeof resizeImage>>;
@@ -55,6 +57,8 @@ function friendlyError(e: unknown) {
   const err = e as { code?: string; message?: string };
   if (err?.code === GONE)
     return "Non salvato: il dato non esiste più (forse eliminato da un altro dispositivo) o l'account non ha i permessi. Ho ricaricato l'elenco.";
+  if (err?.code === '42P01' || err?.code === 'PGRST205')
+    return 'Nel database manca la tabella dei negozi: va eseguito lo script supabase/migrations/2026-12-01-negozi.sql.';
   if (err?.code === '23505') return 'Esiste già un prodotto o una categoria con questo indirizzo (slug): cambialo.';
   if (err?.code === '42501' || /row-level security/i.test(err?.message ?? ''))
     return 'Permesso negato: questo account non può modificare i dati.';
@@ -135,8 +139,10 @@ function leave() {
   if (dlg.open) dlg.close();
   products = [];
   categories = [];
+  stores = [];
   $('[data-plist]').replaceChildren();
   $('[data-clist]').replaceChildren();
+  $('[data-slist]').replaceChildren();
   $('[data-user]').textContent = '';
   show('login');
 }
@@ -151,14 +157,20 @@ function loginError(error: { code?: string; status?: number } | null) {
 
 // ---------- dati ----------
 async function refresh() {
-  const [c, p] = await Promise.all([
+  const [c, p, s] = await Promise.all([
     supabase.from('categories').select('id, name, slug, position').order('position').order('name'),
     supabase
       .from('products')
       .select(PRODUCT_COLUMNS)
       .order('position')
       .order('name'),
+    supabase.from('stores').select(STORE_COLUMNS).order('town').order('position').order('name'),
   ]);
+  // i negozi vanno per conto loro: se la tabella manca, prodotti e categorie funzionano lo stesso
+  stores = s.error ? [] : (s.data as Store[]);
+  storesError = s.error ? friendlyError(s.error) : null;
+  if (s.error) console.error('stores', s.error);
+  renderStores();
   if (c.error || p.error) {
     toast(friendlyError(c.error ?? p.error), true);
     return;
@@ -288,8 +300,7 @@ function renderProducts() {
 
     const info = el('div', 'pinfo');
     info.append(el('span', 'pname', p.name));
-    const perKg = pricePerKg(p);
-    info.append(el('span', 'pmeta', `${catName(p.category_id)} · ${formatPrice(p)}${perKg ? ` (${perKg})` : ''}`));
+    info.append(el('span', 'pmeta', catName(p.category_id)));
     li.append(info);
 
     const actions = el('div', 'pactions');
@@ -354,26 +365,7 @@ function setPreview(src: string | null) {
   $('[data-remove-photo]').hidden = !src;
 }
 
-/** peso in grammi dal campo, o null se vuoto o non valido */
-function readWeight() {
-  const g = parseInt(field('weight_g').value, 10);
-  return Number.isFinite(g) && g > 0 ? g : null;
-}
-
-/** mostra il campo peso solo per pezzo/confezione e l'anteprima del prezzo al kg */
-function updatePerKg() {
-  const price = parseFloat(field('price').value);
-  const unit = field<HTMLSelectElement>('unit').value as Unit;
-  $('[data-weight-field]').hidden = !soldByPiece(unit);
-  const perKg = Number.isFinite(price) && price > 0 ? pricePerKg({ price, unit, weight_g: readWeight() }) : null;
-  $('[data-perkg]').textContent = perKg
-    ? `Sul sito comparirà anche: ${perKg}`
-    : soldByPiece(unit)
-      ? 'Indica il peso: sul sito serve anche il prezzo al kg.'
-      : '';
-}
-
-type FieldName = 'name' | 'slug' | 'category_id' | 'price' | 'weight_g';
+type FieldName = 'name' | 'slug' | 'category_id';
 
 /** segna il campo come sbagliato, con il messaggio subito sotto, e ci porta il cursore */
 function fieldError(name: FieldName, msg: string, focus = true) {
@@ -437,13 +429,9 @@ function openForm(p: Product | null) {
   if (current) sel.value = String(current.id);
   else sel.selectedIndex = 0;
   field<HTMLTextAreaElement>('description').value = p?.description ?? '';
-  field('price').value = p ? String(p.price) : '';
-  field<HTMLSelectElement>('unit').value = p?.unit ?? 'kg';
-  field('weight_g').value = p?.weight_g != null ? String(p.weight_g) : '';
   field('position').value = String(p?.position ?? (products.length ? Math.max(...products.map((x) => x.position)) + 1 : 0));
   field('is_available').checked = p?.is_available ?? true;
   setPreview(imageUrl(p?.image_path ?? null));
-  updatePerKg();
 
   $<HTMLDialogElement>('[data-dialog]').showModal();
   field('name').focus();
@@ -480,27 +468,17 @@ async function saveForm(ev: SubmitEvent) {
   const name = field('name').value.trim();
   const slug = slugify(field('slug').value || name);
   const catVal = field<HTMLSelectElement>('category_id').value;
-  // arrotondato ai centesimi prima del controllo: 0.004 diventerebbe 0
-  const price = Math.round(parseFloat(field('price').value) * 100) / 100;
-  const unit = field<HTMLSelectElement>('unit').value as Unit;
-  const weight = readWeight();
   // errori di compilazione: sul campo; quelli di salvataggio (rete, slug già usato…) in errBox
   clearFieldErrors();
   if (!name) return fieldError('name', 'Scrivi il nome del prodotto.');
   if (!slug) return fieldError('slug', 'Usa almeno una lettera o un numero.');
   if (!catVal) return fieldError('category_id', categories.length ? 'Scegli una categoria.' : NO_CATEGORIES);
-  if (!Number.isFinite(price) || price <= 0) return fieldError('price', 'Il prezzo deve essere maggiore di zero, es. 18.50');
-  if (soldByPiece(unit) && !weight)
-    return fieldError('weight_g', `Indica il peso ${unit === 'pezzo' ? 'di un pezzo' : 'di una confezione'} in grammi: serve per il prezzo al kg.`);
 
   const payload: Partial<Product> = {
     name,
     slug,
     category_id: Number(catVal),
     description: field<HTMLTextAreaElement>('description').value.trim() || null,
-    price,
-    unit,
-    weight_g: soldByPiece(unit) ? weight : null,
     position: parseInt(field('position').value, 10) || 0,
     is_available: field('is_available').checked,
   };
@@ -630,6 +608,117 @@ async function addCategory(ev: SubmitEvent) {
   });
 }
 
+// ---------- negozi ----------
+function renderStores() {
+  const list = $('[data-slist]');
+  list.replaceChildren();
+  $('[data-scount]').textContent = storesError ? '' : `(${stores.length})`;
+  if (storesError) {
+    list.append(el('li', 'empty', storesError));
+    return;
+  }
+  if (!stores.length) {
+    list.append(el('li', 'empty', 'Nessun negozio. Aggiungi il primo con il modulo qui sopra.'));
+    return;
+  }
+  for (const s of stores) {
+    const li = el('li', s.is_visible ? '' : 'off');
+
+    const input = (label: string, value: string, attrs: Partial<HTMLInputElement> = {}) => {
+      const l = el('label', undefined, label);
+      const i = el('input');
+      i.value = value;
+      Object.assign(i, attrs);
+      l.append(i);
+      li.append(l);
+      return i;
+    };
+    const name = input('Nome *', s.name, { maxLength: 120 });
+    const address = input('Indirizzo', s.address ?? '', { maxLength: 160 });
+    const town = input('Paese *', s.town, { maxLength: 80 });
+    const pos = input('Ordine', String(s.position), { type: 'number', step: '1' });
+
+    const actions = el('div', 'sactions');
+    const map = el('a', 'map', 'Vedi sulla mappa');
+    map.href = mapUrl(s);
+    map.target = '_blank';
+    map.rel = 'noopener';
+
+    const sw = el('label', 'switch-label');
+    const cb = el('input', 'switch');
+    cb.type = 'checkbox';
+    cb.checked = s.is_visible;
+    cb.setAttribute('aria-label', `Visibile sul sito: ${s.name}`);
+    cb.addEventListener('change', async () => {
+      cb.disabled = true;
+      const err = await affected(supabase.from('stores').update({ is_visible: cb.checked }).eq('id', s.id).select('id'));
+      cb.disabled = false;
+      if (err) {
+        cb.checked = !cb.checked;
+        return fail(err);
+      }
+      s.is_visible = cb.checked;
+      li.classList.toggle('off', !s.is_visible);
+      toast(s.is_visible ? `"${s.name}" ora è visibile sul sito` : `"${s.name}" nascosto dal sito`);
+    });
+    sw.append(cb, document.createTextNode('Visibile'));
+
+    const save = el('button', 'btn btn-small btn-outline', 'Salva');
+    save.type = 'button';
+    save.addEventListener('click', () =>
+      withBusy(save, async () => {
+        const n = name.value.trim();
+        const tw = town.value.trim();
+        if (!n || !tw) return toast('Nome e paese sono obbligatori.', true);
+        const err = await affected(
+          supabase
+            .from('stores')
+            .update({ name: n, address: address.value.trim() || null, town: tw, position: parseInt(pos.value, 10) || 0 })
+            .eq('id', s.id)
+            .select('id'),
+        );
+        if (err) return fail(err);
+        toast('Negozio salvato');
+        await refresh();
+      }),
+    );
+
+    const del = el('button', 'btn btn-small btn-danger', 'Elimina');
+    del.type = 'button';
+    del.addEventListener('click', () =>
+      withBusy(del, async () => {
+        if (!confirm(`Eliminare "${s.name}"?\nSe vuoi solo toglierlo dal sito per un po', spegni "Visibile".`)) return;
+        const err = await affected(supabase.from('stores').delete().eq('id', s.id).select('id'));
+        if (err) return fail(err);
+        toast('Negozio eliminato');
+        await refresh();
+      }),
+    );
+
+    actions.append(map, sw, save, del);
+    li.append(actions);
+    list.append(li);
+  }
+}
+
+async function addStore(ev: SubmitEvent) {
+  ev.preventDefault();
+  const f = ev.currentTarget as HTMLFormElement;
+  const btn = f.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  await withBusy(btn, async () => {
+    const get = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value.trim();
+    const name = get('name');
+    const town = get('town');
+    if (!name || !town) return toast('Nome e paese sono obbligatori.', true);
+    const position = stores.length ? Math.max(...stores.map((s) => s.position)) + 1 : 0;
+    const { error } = await supabase.from('stores').insert({ name, address: get('address') || null, town, position });
+    if (error) return toast(friendlyError(error), true);
+    f.reset();
+    toast('Negozio aggiunto');
+    await refresh();
+  });
+}
+
 // ---------- avvio ----------
 export async function initAdmin() {
   // accesso
@@ -714,9 +803,6 @@ export async function initAdmin() {
     if (!slugTouched) field('slug').value = slugify(field('name').value);
   });
   field('slug').addEventListener('input', () => (slugTouched = true));
-  field('price').addEventListener('input', updatePerKg);
-  field<HTMLSelectElement>('unit').addEventListener('change', updatePerKg);
-  field('weight_g').addEventListener('input', updatePerKg);
 
   $<HTMLInputElement>('[data-file]').addEventListener('change', (ev) => {
     const input = ev.currentTarget as HTMLInputElement;
@@ -751,6 +837,9 @@ export async function initAdmin() {
 
   // categorie
   $<HTMLFormElement>('[data-cat-add]').addEventListener('submit', addCategory);
+
+  // negozi
+  $<HTMLFormElement>('[data-store-add]').addEventListener('submit', addStore);
 
   // sessione già aperta?
   const { data, error } = await supabase.auth.getSession();

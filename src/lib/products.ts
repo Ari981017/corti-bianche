@@ -1,4 +1,4 @@
-import { supabase, imageUrl, formatPrice, pricePerKg, PRODUCT_COLUMNS, type Category, type Product } from './supabase';
+import { supabase, imageUrl, mapUrl, PRODUCT_COLUMNS, STORE_COLUMNS, type Category, type Product, type Store } from './supabase';
 import { el } from './dom';
 
 /** oltre questo tempo si smette di aspettare e si mostra il messaggio di errore */
@@ -53,11 +53,39 @@ export function productCard(p: Product, categoryName?: string) {
   body.append(el('h3', undefined, p.name));
   if (p.description) body.append(el('p', 'pcard-desc', p.description));
 
-  const price = el('p', 'pcard-price', formatPrice(p));
-  const perKg = pricePerKg(p);
-  if (perKg) price.append(el('small', undefined, perKg));
-  body.append(price);
-
   card.append(media, body);
+  return card;
+}
+
+/**
+ * Legge i negozi visibili, in ordine di paese e poi di posizione scelta nel pannello.
+ */
+export async function loadStores() {
+  const { data, error } = await supabase
+    .from('stores')
+    .select(STORE_COLUMNS)
+    // come per i prodotti: un admin loggato vedrebbe anche i nascosti
+    .eq('is_visible', true)
+    .order('town')
+    .order('position')
+    .order('name')
+    .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+  if (error) throw error;
+  return (data ?? []) as Store[];
+}
+
+/** Crea la scheda di un negozio (testi inseriti con textContent, mai come HTML) */
+export function storeCard(s: Store) {
+  const card = el('article', 'scard');
+  card.append(el('h3', undefined, s.name));
+  const where = el('p', 'scard-addr');
+  if (s.address) where.append(document.createTextNode(s.address), el('br'));
+  where.append(document.createTextNode(s.town));
+  card.append(where);
+  const a = el('a', 'scard-map', 'Apri nella mappa');
+  a.href = mapUrl(s);
+  a.target = '_blank';
+  a.rel = 'noopener';
+  card.append(a);
   return card;
 }

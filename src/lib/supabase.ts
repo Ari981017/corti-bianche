@@ -6,8 +6,6 @@ export const supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_KEY);
 
 export const BUCKET = 'products';
 
-export type Unit = 'kg' | 'etto' | 'pezzo' | 'confezione';
-
 export type Category = {
   id: number;
   name: string;
@@ -20,19 +18,35 @@ export type Product = {
   name: string;
   slug: string;
   description: string | null;
-  price: number;
-  unit: Unit;
   category_id: number | null;
   image_path: string | null;
   is_available: boolean;
   position: number;
-  /** peso in grammi di un pezzo o di una confezione (per il prezzo al kg) */
-  weight_g: number | null;
 };
 
-/** colonne di products lette dal sito e dal pannello */
-export const PRODUCT_COLUMNS =
-  'id, name, slug, description, price, unit, weight_g, category_id, image_path, is_available, position';
+/**
+ * colonne di products lette dal sito e dal pannello. I prezzi non si usano più
+ * (vendono i negozi, ognuno con i suoi): le colonne price/unit/weight_g restano
+ * nel database ma il sito non le legge.
+ */
+export const PRODUCT_COLUMNS = 'id, name, slug, description, category_id, image_path, is_available, position';
+
+/** Negozio che vende i formaggi (pagina "Dove trovarci") */
+export type Store = {
+  id: string;
+  name: string;
+  address: string | null;
+  town: string;
+  is_visible: boolean;
+  position: number;
+};
+
+export const STORE_COLUMNS = 'id, name, address, town, is_visible, position';
+
+/** link a Google Maps per il negozio (ricerca per nome e indirizzo, niente chiave API) */
+export const mapUrl = (s: Pick<Store, 'name' | 'address' | 'town'>) =>
+  'https://www.google.com/maps/search/?api=1&query=' +
+  encodeURIComponent([s.name, s.address, s.town].filter(Boolean).join(', '));
 
 /** true se la foto è un indirizzo web completo (es. foto di prova) e non un file del bucket */
 export const isExternal = (path: string | null) => !!path && /^https?:\/\//i.test(path.trim());
@@ -43,40 +57,6 @@ export const imageUrl = (path: string | null) => {
   if (!p) return null;
   if (isExternal(p)) return p;
   return supabase.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
-};
-
-const eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
-
-const unitLabel: Record<Unit, string> = {
-  kg: 'kg',
-  etto: 'etto',
-  pezzo: 'pezzo',
-  confezione: 'confezione',
-};
-
-type Priced = { price: number; unit: Unit; weight_g?: number | null };
-
-/** true per le unità vendute a pezzo/confezione, che hanno bisogno del peso */
-export const soldByPiece = (unit: Unit) => unit === 'pezzo' || unit === 'confezione';
-
-/** "500 g", "1,2 kg" */
-const formatWeight = (g: number) => (g >= 1000 ? `${(g / 1000).toLocaleString('it-IT')} kg` : `${g} g`);
-
-/** "2,50 € / etto", "4,00 € / confezione da 250 g" */
-export const formatPrice = ({ price, unit, weight_g }: Priced) => {
-  const base = `${eur.format(price)} / ${unitLabel[unit] ?? unit}`;
-  return soldByPiece(unit) && weight_g ? `${base} da ${formatWeight(weight_g)}` : base;
-};
-
-/**
- * Prezzo al kg, da mostrare accanto al prezzo quando non è già al kg
- * (obbligo di indicare il prezzo per unità di misura). null se non serve
- * o se di un pezzo/confezione non è stato indicato il peso.
- */
-export const pricePerKg = ({ price, unit, weight_g }: Priced) => {
-  if (unit === 'etto') return `${eur.format(price * 10)} / kg`;
-  if (soldByPiece(unit) && weight_g) return `${eur.format((price * 1000) / weight_g)} / kg`;
-  return null;
 };
 
 /** "Caciò" → "Cacio" (toglie accenti e segni diacritici) */

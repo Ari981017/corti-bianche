@@ -1,6 +1,7 @@
 -- Schema del database di La Riviera (riferimento).
 -- È lo stato a cui deve corrispondere il progetto Supabase: tabelle,
 -- regole RLS e storage. Da eseguire nell'SQL editor su un progetto nuovo.
+-- Per aggiornare un progetto già esistente usare gli script in supabase/migrations/.
 
 -- Categorie (es. Freschi, Stagionati, Yogurt)
 create table categories (
@@ -16,9 +17,9 @@ create table products (
   name text not null,
   slug text not null unique,
   description text,
-  price numeric(10,2) not null check (price > 0),
+  -- prezzi non più usati dal sito (vendono i negozi): colonne tenute per i dati vecchi
+  price numeric(10,2) check (price > 0),
   unit text not null default 'kg' check (unit in ('kg', 'etto', 'pezzo', 'confezione')),
-  -- peso di un pezzo o di una confezione: serve a mostrare anche il prezzo al kg
   weight_g int check (weight_g > 0),
   category_id bigint references categories(id) on delete set null,
   image_path text,
@@ -26,6 +27,17 @@ create table products (
   position int not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
+);
+
+-- Negozi che vendono i formaggi (pagina "Dove trovarci")
+create table stores (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (length(trim(name)) > 0),
+  address text,
+  town text not null check (length(trim(town)) > 0),
+  is_visible boolean not null default true,
+  position int not null default 0,
+  created_at timestamptz not null default now()
 );
 
 -- updated_at automatico
@@ -53,6 +65,7 @@ $$;
 -- RLS
 alter table categories enable row level security;
 alter table products enable row level security;
+alter table stores enable row level security;
 
 create policy "public read categories" on categories for select using (true);
 create policy "admin write categories" on categories
@@ -60,6 +73,10 @@ create policy "admin write categories" on categories
 
 create policy "public read available products" on products for select using (is_available = true);
 create policy "admin all products" on products
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create policy "public read visible stores" on stores for select using (is_visible = true);
+create policy "admin all stores" on stores
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- Bucket pubblico per le foto (i visitatori le leggono tramite URL pubblico).
