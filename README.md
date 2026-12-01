@@ -1,6 +1,6 @@
-# Le Corti Bianche
+# La Riviera
 
-Sito del caseificio Le Corti Bianche (La Riviera Soc. Agr.): Astro + Supabase, pubblicato su Netlify.
+Sito del caseificio La Riviera Soc. Agr.: Astro + Supabase, pubblicato su Netlify.
 
 ## Avvio in locale
 
@@ -15,21 +15,26 @@ npm run dev            # http://localhost:4321
 | Percorso    | Cosa c'è |
 | :---------- | :------- |
 | `/`         | Scena video guidata dallo scroll, storia, anteprima prodotti, galleria, apertura |
-| `/prodotti` | Catalogo completo raggruppato per categoria (dati letti da Supabase) |
-| `/admin`    | Pannello per la famiglia: accesso, prodotti, prezzi, foto, categorie |
+| `/prodotti` | Catalogo completo, filtrabile per categoria (dati letti da Supabase) |
+| `/dove-trovarci` | Negozi che vendono i formaggi, raggruppati per paese, e invito per nuovi rivenditori |
+| `/admin`    | Pannello per la famiglia: accesso, prodotti, foto, categorie, negozi |
 
 ## Struttura
 
 ```text
 public/frames/{latte,cagliata,forma}/NN.webp   fotogrammi della scena iniziale
-public/img/la-riviera.webp                     logo della società (piè di pagina)
+public/img/la-riviera.webp                     logo originale (scuro su chiaro)
+public/img/logo-la-riviera-chiaro.webp         logo in versione chiara (piè di pagina)
+public/img/scritta-la-riviera.svg              scritta del logo (header, scena iniziale)
+public/favicon.svg, favicon.ico                icona del sito (R del logo)
 src/components/                                sezioni della home, header, footer
 src/scripts/hero.ts                            animazione allo scroll (clip, dissolvenze)
 src/scripts/admin.ts                           logica del pannello
-src/lib/supabase.ts                            client, tipi, formattazione prezzi
-src/lib/products.ts                            lettura catalogo e schede prodotto
+src/lib/supabase.ts                            client, tipi, link alla mappa dei negozi
+src/lib/products.ts                            lettura catalogo e negozi, schede prodotto e negozio
 src/lib/image.ts                               ridimensionamento foto prima dell'upload
 supabase/schema.sql                            schema di riferimento (tabelle, RLS, storage)
+supabase/migrations/                           script per aggiornare un progetto Supabase già esistente
 ```
 
 ## Pannello admin
@@ -37,6 +42,8 @@ supabase/schema.sql                            schema di riferimento (tabelle, R
 1. In Supabase crea l'utente (Authentication → Users → Add user).
 2. Aggiungilo agli admin: `insert into public.admins (user_id) values ('UUID');`
 3. Registrazioni pubbliche e accessi anonimi devono restare disattivati.
+
+Su un progetto già esistente esegui anche, una volta sola, gli script in `supabase/migrations/` (SQL editor di Supabase).
 
 Le modifiche fatte nel pannello compaiono subito sul sito: le pagine leggono i dati da Supabase a ogni visita, senza ripubblicare.
 

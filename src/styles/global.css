@@ -1,4 +1,4 @@
-/* Le Corti Bianche – direzione D: Corte veneta con forme moderne */
+/* La Riviera – direzione D: Corte veneta con forme moderne */
 
 :root {
   --calce: #FAF7F0;
@@ -27,8 +27,11 @@
 /* l'attributo hidden deve vincere su qualsiasi display impostato nei componenti */
 [hidden] { display: none !important; }
 
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* niente scroll-behavior: smooth. I link alle sezioni (Storia, Galleria) devono saltare
+   subito: uno scorrimento morbido attraverserebbe la scena iniziale, che segue lo scroll,
+   e farebbe passare il video a tutta velocità. */
+/* vedi Layout.astro: arrivando su /#sezione la scena non si vede prima del salto */
+html.salto .hero { visibility: hidden; }
 
 body {
   margin: 0;
@@ -135,7 +138,12 @@ html:not(.js) [data-status] { display: none; }
 .pcard-cat { font-size: 14px; color: var(--testo-3); }
 .pcard h3 { font-size: 26px; }
 .pcard-desc { font-size: 15px; color: var(--testo-2); }
-.pcard-price { font-size: 17px; font-weight: 600; margin-top: 4px; }
-.pcard-price small { display: block; font-size: 14px; font-weight: 400; color: var(--testo-3); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Schede negozio (Dove trovarci) */
+.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.scard { background: var(--bianco); border: 1px solid var(--bordo); border-radius: 16px; padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 8px; }
+.scard h3 { font-size: 26px; }
+.scard-addr { color: var(--testo-2); font-size: 16px; }
+.scard-map { margin-top: auto; padding-top: 8px; font-weight: 600; font-size: 15px; width: fit-content; }

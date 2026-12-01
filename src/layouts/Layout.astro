@@ -20,7 +20,7 @@ interface Props {
 
 const {
   title,
-  description = 'Le Corti Bianche, caseificio artigianale. Formaggi fatti a mano, come una volta.',
+  description = 'La Riviera, caseificio artigianale. Formaggi fatti a mano, come una volta.',
   noindex = false,
   bare = false,
 } = Astro.props;
@@ -40,7 +40,12 @@ const {
     <meta property="og:description" content={description} />
     <meta property="og:locale" content="it_IT" />
     <title>{title}</title>
-    <script is:inline>document.documentElement.classList.add('js');</script>
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      // arrivo da un'altra pagina su una sezione (es. /#storia): la scena iniziale resta
+      // nascosta finché non si è saltati alla sezione, altrimenti si vede per un attimo
+      if (location.hash.length > 1) document.documentElement.classList.add('salto');
+    </script>
   </head>
   <body>
     {!bare && <Header />}
@@ -48,5 +53,16 @@ const {
       <slot />
     </main>
     {!bare && <Footer />}
+    <script is:inline>
+      (function () {
+        var html = document.documentElement;
+        if (!html.classList.contains('salto')) return;
+        try {
+          var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+          if (target) target.scrollIntoView();
+        } catch (e) {}
+        html.classList.remove('salto');
+      })();
+    </script>
   </body>
 </html>
