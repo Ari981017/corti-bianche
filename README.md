@@ -1,6 +1,6 @@
-# Le Corti Bianche
+# La Riviera
 
-Sito del caseificio Le Corti Bianche (La Riviera Soc. Agr.): Astro + Supabase, pubblicato su Netlify.
+Sito del caseificio La Riviera Soc. Agr.: Astro + Supabase, pubblicato su Netlify.
 
 ## Avvio in locale
 

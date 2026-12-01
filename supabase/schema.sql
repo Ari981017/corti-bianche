@@ -1,4 +1,4 @@
--- Schema del database di Le Corti Bianche (riferimento).
+-- Schema del database di La Riviera (riferimento).
 -- È lo stato a cui deve corrispondere il progetto Supabase: tabelle,
 -- regole RLS e storage. Da eseguire nell'SQL editor su un progetto nuovo.
 

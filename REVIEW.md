@@ -1,4 +1,4 @@
-# Code review — Le Corti Bianche
+# Code review — La Riviera
 
 Data: 30/11/2026 · Branch: `sito-completo` (commit `7af7f47`)
 
