@@ -30,6 +30,8 @@
 /* niente scroll-behavior: smooth. I link alle sezioni (Storia, Galleria) devono saltare
    subito: uno scorrimento morbido attraverserebbe la scena iniziale, che segue lo scroll,
    e farebbe passare il video a tutta velocità. */
+/* vedi Layout.astro: arrivando su /#sezione la scena non si vede prima del salto */
+html.salto .hero { visibility: hidden; }
 
 body {
   margin: 0;
