@@ -22,7 +22,10 @@ npm run dev            # http://localhost:4321
 
 ```text
 public/frames/{latte,cagliata,forma}/NN.webp   fotogrammi della scena iniziale
-public/img/la-riviera.webp                     logo della società (piè di pagina)
+public/img/la-riviera.webp                     logo originale (scuro su chiaro)
+public/img/logo-la-riviera-chiaro.webp         logo in versione chiara (piè di pagina)
+public/img/scritta-la-riviera.svg              scritta del logo (header, scena iniziale)
+public/favicon.svg, favicon.ico                icona del sito (R del logo)
 src/components/                                sezioni della home, header, footer
 src/scripts/hero.ts                            animazione allo scroll (clip, dissolvenze)
 src/scripts/admin.ts                           logica del pannello
