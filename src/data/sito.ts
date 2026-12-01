@@ -9,7 +9,7 @@ export const sito = {
   piva: '04720050287',
   indirizzo: { via: 'Via Boschiera, 1', comune: 'Piazzola sul Brenta' },
   telefono: '[Telefono]',
-  email: 'larivierasoc.agr@gmail.com ',
+  email: 'larivierasoc.agr@gmail.com',
   instagram: '#',
   privacy: '/privacy',
 };

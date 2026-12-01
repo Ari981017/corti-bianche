@@ -3,6 +3,8 @@ import Layout from '../layouts/Layout.astro';
 import { sito } from '../data/sito';
 
 const tel = sito.telefono.replace(/[^\d+]/g, '');
+// finché il telefono è un segnaposto ("[Telefono]") nell'invito si mostra solo l'email
+const haTelefono = !sito.telefono.startsWith('[');
 ---
 
 <Layout
@@ -24,19 +26,16 @@ const tel = sito.telefono.replace(/[^\d+]/g, '');
         </p>
       </noscript>
       <div class="towns" data-list></div>
-    </div>
-  </section>
 
-  <section id="rivenditori" class="rivenditori">
-    <div class="container inner">
-      <div>
-        <h2>Hai un negozio?</h2>
-        <p>Se vuoi vendere i formaggi de La Riviera nel tuo negozio, scrivici o chiamaci: ne parliamo volentieri.</p>
-      </div>
-      <div class="actions">
-        <a class="btn btn-chiaro" href={`mailto:${sito.email}`}>Scrivici: {sito.email}</a>
-        <a class="btn btn-ghost" href={`tel:${tel}`}>Chiama: {sito.telefono}</a>
-      </div>
+      <p id="rivenditori" class="rivenditori">
+        Hai un negozio e vuoi vendere i nostri formaggi? Scrivici a <a href={`mailto:${sito.email}`}>{sito.email}</a>{
+          haTelefono && (
+            <>
+              {' '}o chiamaci al <a href={`tel:${tel}`}>{sito.telefono}</a>
+            </>
+          )
+        }.
+      </p>
     </div>
   </section>
 </Layout>
@@ -83,10 +82,13 @@ const tel = sito.telefono.replace(/[^\d+]/g, '');
   .towns { display: flex; flex-direction: column; gap: 56px; margin-top: 56px; }
   .towns :global(.town-name) { font-size: 36px; margin-bottom: 20px; }
 
-  .rivenditori { background: var(--verde); color: #F4EFE3; padding: 72px 0; scroll-margin-top: var(--header-h); }
-  .rivenditori .inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px 48px; }
-  .rivenditori h2 { font-size: clamp(36px, 4.5vw, 56px); color: #FFFFFF; margin-bottom: 12px; }
-  .rivenditori p { font-size: 19px; max-width: 560px; color: #E4DCC8; }
-  .rivenditori .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-  @media (max-width: 720px) { .rivenditori { padding: 56px 0; } }
+  .rivenditori {
+    margin-top: 72px;
+    padding-top: 28px;
+    border-top: 1px solid var(--bordo);
+    color: var(--testo-2);
+    font-size: 18px;
+    scroll-margin-top: calc(var(--header-h) + 24px);
+  }
+  .rivenditori a { font-weight: 600; }
 </style>
